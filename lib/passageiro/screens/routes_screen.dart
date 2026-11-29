@@ -4,6 +4,7 @@ import '../../app/route_names.dart';
 import '../../core/widgets/vb_text_field.dart';
 import '../controllers/passenger_controller.dart';
 import '../models/passenger_route.dart';
+import '../utils/departure_estimate.dart';
 import '../widgets/passenger_banners.dart';
 import '../widgets/passenger_state_view.dart';
 import '../widgets/route_tile.dart';
@@ -109,6 +110,7 @@ class _RoutesTabState extends State<RoutesTab> {
         RouteTile(
           route: route,
           vansEmOperacao: c.vansEmOperacaoNaRota(route.id),
+          estimate: DepartureEstimate.calculate(route, c.vansDaRota(route.id)),
           onTap: () => Navigator.of(context).pushNamed(AppRoutes.passengerRoute, arguments: route.id),
         ),
     ];

@@ -5,6 +5,7 @@ import 'package:vanbora_motorista/motorista/models/occupancy.dart';
 import 'package:vanbora_motorista/passageiro/models/live_van.dart';
 import 'package:vanbora_motorista/passageiro/models/passenger_route.dart';
 import 'package:vanbora_motorista/passageiro/services/live_van_assembler.dart';
+import 'package:vanbora_motorista/passageiro/utils/departure_estimate.dart';
 import 'package:vanbora_motorista/passageiro/utils/formatters.dart';
 
 void main() {
@@ -68,6 +69,52 @@ void main() {
       expect(r.corresponde('boa'), isTrue);
       expect(r.corresponde('imbiri'), isTrue);
       expect(r.corresponde('casa amarela'), isFalse);
+    });
+  });
+
+  group('DepartureEstimate', () {
+    const rota = PassengerRoute(
+      id: 'rf09',
+      codigo: 'RF09',
+      origem: 'Centro',
+      destino: 'IFPE',
+      intervaloMinutos: 30,
+    );
+
+    test('calcula próxima saída com base no início da última viagem', () {
+      final agora = DateTime(2026, 11, 28, 14, 20);
+      final van = LiveVan(
+        id: 'v1',
+        nome: 'Van 1',
+        placa: 'ABC-1234',
+        status: VanStatus.emRota,
+        viagem: ActiveTrip(
+          id: 't1',
+          vanId: 'v1',
+          motoristaId: 'm1',
+          rotaId: 'rf09',
+          iniciadaEm: DateTime(2026, 11, 28, 14, 00),
+        ),
+      );
+
+      final est = DepartureEstimate.calculate(rota, [van], now: agora);
+      expect(est.hasEstimate, isTrue);
+      expect(est.minutesRemaining, 10);
+      expect(est.statusMessage, contains('em ~10 min'));
+      expect(est.statusMessage, contains('14:30'));
+    });
+
+    test('indica van no terminal quando nenhuma está em viagem', () {
+      const vanParada = LiveVan(
+        id: 'v2',
+        nome: 'Van 2',
+        placa: 'DEF-5678',
+        status: VanStatus.disponivel,
+      );
+      final est = DepartureEstimate.calculate(rota, [vanParada]);
+      expect(est.hasEstimate, isFalse);
+      expect(est.statusMessage, contains('Van disponível no terminal'));
+      expect(est.statusMessage, contains('a cada 30 min'));
     });
   });
 

@@ -7,13 +7,14 @@ import '../models/live_van.dart';
 import '../models/passenger_route.dart';
 import '../services/maps_config.dart';
 import '../services/passageiro_services.dart';
+import '../utils/departure_estimate.dart';
 import '../widgets/passenger_banners.dart';
 import '../widgets/passenger_map.dart';
 import '../widgets/passenger_state_view.dart';
 import '../widgets/van_info_card.dart';
 
-/// Detalhes de uma rota: trajeto e paradas no mapa (quando cadastrados) e as
-/// vans da rota.
+/// Detalhes de uma rota: previsão do próximo embarque, trajeto e paradas no mapa
+/// e as vans da rota.
 class RouteDetailsScreen extends StatefulWidget {
   const RouteDetailsScreen({super.key, required this.services, required this.routeId});
 
@@ -76,6 +77,8 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
     }
     final textTheme = Theme.of(context).textTheme;
     final vans = _c.vansDaRota(route.id);
+    final estimate = DepartureEstimate.calculate(route, vans);
+
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -83,7 +86,7 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
         ClipRRect(
           borderRadius: BorderRadius.circular(18),
           child: SizedBox(
-            height: 260,
+            height: 240,
             child: _RouteMap(
               route: route,
               controller: _c,
@@ -93,18 +96,7 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        Row(
-          children: [
-            const Icon(Icons.schedule_rounded, color: AppColors.textMuted, size: 20),
-            const SizedBox(width: 8),
-            Text(
-              route.intervaloMinutos == null
-                  ? 'Intervalo entre saídas não informado'
-                  : 'Saídas a cada ${route.intervaloMinutos} minutos',
-              style: textTheme.bodyLarge,
-            ),
-          ],
-        ),
+        _NextDepartureCard(route: route, estimate: estimate),
         const SizedBox(height: 24),
         Text('Paradas', style: textTheme.titleMedium),
         const SizedBox(height: 8),
@@ -129,6 +121,102 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
               onTap: () => Navigator.of(context).pushNamed(AppRoutes.passengerVan, arguments: van.id),
             ),
       ],
+    );
+  }
+}
+
+class _NextDepartureCard extends StatelessWidget {
+  const _NextDepartureCard({required this.route, required this.estimate});
+
+  final PassengerRoute route;
+  final DepartureEstimate estimate;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final interval = route.intervaloMinutos ?? 30;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.access_time_filled_rounded, color: Colors.white, size: 24),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Previsão de saída',
+                      style: textTheme.titleMedium?.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      'Local de embarque: ${route.origem}',
+                      style: textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.schedule_rounded, color: AppColors.primary, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    estimate.statusMessage,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.textMuted),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Observação: Vans saem a cada $interval min de ${route.origem}.',
+                  style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
