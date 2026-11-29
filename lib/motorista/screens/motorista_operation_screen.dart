@@ -118,15 +118,13 @@ class _MotoristaOperationScreenState extends State<MotoristaOperationScreen> {
           Text('Informar lotação', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
           Text(
-            c.isTripActive
-                ? 'Toque para atualizar a lotação da van.'
-                : 'Inicie a rota para informar a lotação.',
+            'Toque para atualizar a lotação da van.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 12),
           OccupancySelector(
             selected: c.occupancy,
-            enabled: c.isTripActive && !c.isBusy,
+            enabled: !c.isBusy,
             onSelected: c.setOccupancy,
           ),
           const SizedBox(height: 28),

@@ -100,13 +100,16 @@ class MotoristaRemoteService {
 
   Future<void> _lotacao(PendingEvent e) {
     final d = e.data;
-    final batch = _db.batch()
-      ..set(_viagem(d['tripId'] as String), {'lotacao': d['lotacao']}, SetOptions(merge: true))
-      ..set(
-        _van(d['vanId'] as String),
-        {'lotacao': d['lotacao'], 'lotacaoEm': Timestamp.fromDate(e.at)},
-        SetOptions(merge: true),
-      );
+    final tripId = d['tripId'] as String?;
+    final batch = _db.batch();
+    if (tripId != null && tripId.isNotEmpty) {
+      batch.set(_viagem(tripId), {'lotacao': d['lotacao']}, SetOptions(merge: true));
+    }
+    batch.set(
+      _van(d['vanId'] as String),
+      {'lotacao': d['lotacao'], 'lotacaoEm': Timestamp.fromDate(e.at)},
+      SetOptions(merge: true),
+    );
     return batch.commit();
   }
 

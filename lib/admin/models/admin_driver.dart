@@ -1,10 +1,6 @@
 import 'admin_route.dart';
 import 'admin_vehicle.dart';
 
-/// Motorista cadastrado pelo admin (coleção `motoristas`).
-///
-/// Os dados da van e da rota ficam copiados no documento porque o módulo do
-/// motorista lê tudo de uma vez em `DriverAssignment.fromMap`.
 class AdminDriver {
   const AdminDriver({
     required this.id,
@@ -46,11 +42,32 @@ class AdminDriver {
   bool get temRota => rotaId.isNotEmpty;
   bool get vinculado => temVan && temRota;
 
-  /// Copia o vínculo com a van e a rota. `null` remove o vínculo.
-  AdminDriver comVinculo({AdminVehicle? van, AdminRoute? rota}) {
+  AdminDriver copyWith({
+    String? id,
+    String? nome,
+    String? vanId,
+    String? vanNome,
+    String? placa,
+    String? rotaId,
+    String? rotaCodigo,
+    String? origem,
+    String? destino,
+  }) {
     return AdminDriver(
-      id: id,
-      nome: nome,
+      id: id ?? this.id,
+      nome: nome ?? this.nome,
+      vanId: vanId ?? this.vanId,
+      vanNome: vanNome ?? this.vanNome,
+      placa: placa ?? this.placa,
+      rotaId: rotaId ?? this.rotaId,
+      rotaCodigo: rotaCodigo ?? this.rotaCodigo,
+      origem: origem ?? this.origem,
+      destino: destino ?? this.destino,
+    );
+  }
+
+  AdminDriver comVinculo({AdminVehicle? van, AdminRoute? rota}) {
+    return copyWith(
       vanId: van?.id ?? '',
       vanNome: van?.vanNome ?? '',
       placa: van?.placa ?? '',
@@ -58,20 +75,6 @@ class AdminDriver {
       rotaCodigo: rota?.codigo ?? '',
       origem: rota?.origem ?? '',
       destino: rota?.destino ?? '',
-    );
-  }
-
-  AdminDriver copyWith({String? id, String? nome}) {
-    return AdminDriver(
-      id: id ?? this.id,
-      nome: nome ?? this.nome,
-      vanId: vanId,
-      vanNome: vanNome,
-      placa: placa,
-      rotaId: rotaId,
-      rotaCodigo: rotaCodigo,
-      origem: origem,
-      destino: destino,
     );
   }
 

@@ -263,7 +263,7 @@ class _TrackingCard extends StatelessWidget {
                 runSpacing: 6,
                 children: [
                   VanStatusBadge(van: van),
-                  if (van.lotacao != null && van.emOperacao) OccupancyBadge(occupancy: van.lotacao!),
+                  if (van.lotacao != null) OccupancyBadge(occupancy: van.lotacao!),
                 ],
               ),
               if (stale || !van.emOperacao) ...[

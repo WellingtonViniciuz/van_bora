@@ -83,7 +83,7 @@ class MotoristaOperationController extends ChangeNotifier {
   }
 
   Future<void> setOccupancy(Occupancy value) async {
-    if (!isTripActive) return;
+    if (_busy) return;
     _occupancy = value;
     _notify();
     await _record(EventType.lotacao, {..._baseData(), 'lotacao': value.codigo});

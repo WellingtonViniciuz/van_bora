@@ -141,8 +141,8 @@ class _VanDetailsScreenState extends State<VanDetailsScreen> {
                     ),
                     _InfoRow(
                       label: 'Lotação',
-                      value: van.emOperacao ? van.lotacao?.label : null,
-                      empty: van.emOperacao ? 'Não informada' : '—',
+                      value: van.lotacao?.label,
+                      empty: 'Não informada',
                     ),
                     _InfoRow(
                       label: 'Rota',

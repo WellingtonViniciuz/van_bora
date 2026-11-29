@@ -134,7 +134,7 @@ class VanInfoCard extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   VanStatusBadge(van: van),
-                  if (van.lotacao != null && van.emOperacao) OccupancyBadge(occupancy: van.lotacao!),
+                  if (van.lotacao != null) OccupancyBadge(occupancy: van.lotacao!),
                   _InfoChip(
                     icon: Icons.update_rounded,
                     text: PassengerFormat.ago(van.posicaoEm),
