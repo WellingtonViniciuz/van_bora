@@ -32,9 +32,11 @@ class AdminDriversTab extends StatelessWidget {
           _ => null,
         };
         return AdminListCard(
+          key: ValueKey('driver_${d.id}'),
           icon: Icons.badge_rounded,
           title: d.nome,
           lines: [
+            if (d.usuario.isNotEmpty) 'Usuário de acesso: ${d.usuario}',
             if (d.temVan) '${d.vanNome} – ${d.placa}',
             if (d.temRota) 'Rota ${d.rotaCodigo} · ${d.origem} → ${d.destino}',
           ],
@@ -46,19 +48,28 @@ class AdminDriversTab extends StatelessWidget {
     );
   }
 
-  Future<void> _delete(BuildContext context, AdminDriver d) async {
+  Future<bool> _delete(BuildContext context, AdminDriver d) async {
     final confirmed = await showVbConfirm(
       context,
       title: 'Excluir ${d.nome}?',
       message: d.temVan
-          ? '${d.vanNome} ficará sem motorista. Esta ação não pode ser desfeita.'
-          : 'Esta ação não pode ser desfeita.',
+          ? '${d.vanNome} ficará sem motorista. Esta ação pode ser desfeita na mensagem abaixo.'
+          : 'Esta ação pode ser desfeita na mensagem abaixo.',
       confirmLabel: 'Excluir',
       danger: true,
     );
-    if (!confirmed || !context.mounted) return;
-    await runAdminAction(context, () => controller.deleteDriver(d.id),
-        success: '${d.nome} excluído.');
+    if (!confirmed || !context.mounted) return false;
+    await runAdminAction(
+      context,
+      () => controller.deleteDriver(d.id),
+      success: '${d.nome} excluído.',
+      onUndo: () => runAdminAction(
+        context,
+        () => controller.saveDriver(d, vanId: d.vanId, rotaId: d.rotaId),
+        success: '${d.nome} restaurado.',
+      ),
+    );
+    return true;
   }
 }
 
@@ -69,9 +80,9 @@ Future<void> showDriverForm(
   AdminDashboardController controller, [
   AdminDriver? driver,
 ]) async {
-  final result = await showDialog<_DriverForm>(
+  final result = await showAdminBottomSheet<_DriverForm>(
     context: context,
-    builder: (_) => _DriverFormDialog(controller: controller, driver: driver),
+    builder: (_) => _DriverFormBottomSheet(controller: controller, driver: driver),
   );
   if (result == null || !context.mounted) return;
   await runAdminAction(
@@ -83,19 +94,22 @@ Future<void> showDriverForm(
   );
 }
 
-class _DriverFormDialog extends StatefulWidget {
-  const _DriverFormDialog({required this.controller, this.driver});
+class _DriverFormBottomSheet extends StatefulWidget {
+  const _DriverFormBottomSheet({required this.controller, this.driver});
 
   final AdminDashboardController controller;
   final AdminDriver? driver;
 
   @override
-  State<_DriverFormDialog> createState() => _DriverFormDialogState();
+  State<_DriverFormBottomSheet> createState() => _DriverFormBottomSheetState();
 }
 
-class _DriverFormDialogState extends State<_DriverFormDialog> {
+class _DriverFormBottomSheetState extends State<_DriverFormBottomSheet> {
   final _formKey = GlobalKey<FormState>();
   late final _nome = TextEditingController(text: widget.driver?.nome ?? '');
+  late final _usuario = TextEditingController(text: widget.driver?.usuario ?? '');
+  late final _senha = TextEditingController(text: widget.driver?.senha ?? '');
+  bool _mostrarSenha = false;
 
   // '' = sem vínculo. Ignora ids de vans/rotas que foram excluídas.
   late String _vanId = widget.controller.vehicleById(widget.driver?.vanId ?? '')?.id ?? '';
@@ -104,6 +118,8 @@ class _DriverFormDialogState extends State<_DriverFormDialog> {
   @override
   void dispose() {
     _nome.dispose();
+    _usuario.dispose();
+    _senha.dispose();
     super.dispose();
   }
 
@@ -112,7 +128,15 @@ class _DriverFormDialogState extends State<_DriverFormDialog> {
     final base = widget.driver ?? const AdminDriver(id: '', nome: '');
     Navigator.pop<_DriverForm>(
       context,
-      (driver: base.copyWith(nome: _nome.text.trim()), vanId: _vanId, rotaId: _rotaId),
+      (
+        driver: base.copyWith(
+          nome: _nome.text.trim(),
+          usuario: _usuario.text.trim().toLowerCase(),
+          senha: _senha.text.trim(),
+        ),
+        vanId: _vanId,
+        rotaId: _rotaId
+      ),
     );
   }
 
@@ -148,7 +172,7 @@ class _DriverFormDialogState extends State<_DriverFormDialog> {
         ),
     ];
 
-    return AdminFormDialog(
+    return AdminFormBottomSheet(
       title: widget.driver == null ? 'Novo motorista' : 'Editar motorista',
       formKey: _formKey,
       onSave: _save,
@@ -156,14 +180,54 @@ class _DriverFormDialogState extends State<_DriverFormDialog> {
         TextFormField(
           controller: _nome,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Nome do motorista'),
+          decoration: const InputDecoration(
+            labelText: 'Nome do motorista',
+            prefixIcon: Icon(Icons.person_outline_rounded),
+          ),
           validator: (v) => requiredField(v, 'Informe o nome do motorista'),
+        ),
+        const SizedBox(height: 16),
+        Text('Acesso ao Aplicativo', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        const Text(
+          'Defina o usuário e a senha para o motorista fazer login no app.',
+          style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _usuario,
+          autocorrect: false,
+          keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(
+            labelText: 'Usuário de acesso (ex: motorista.joao)',
+            prefixIcon: Icon(Icons.badge_outlined),
+          ),
+          validator: (v) => requiredField(v, 'Informe o usuário de acesso'),
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _senha,
+          obscureText: !_mostrarSenha,
+          decoration: InputDecoration(
+            labelText: 'Senha de acesso',
+            prefixIcon: const Icon(Icons.lock_outline_rounded),
+            suffixIcon: IconButton(
+              tooltip: _mostrarSenha ? 'Ocultar senha' : 'Mostrar senha',
+              icon: Icon(_mostrarSenha ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+              onPressed: () => setState(() => _mostrarSenha = !_mostrarSenha),
+            ),
+          ),
+          validator: (v) {
+            if (v == null || v.trim().isEmpty) return 'Informe a senha';
+            if (v.trim().length < 4) return 'A senha deve ter pelo menos 4 caracteres';
+            return null;
+          },
         ),
         const SizedBox(height: 20),
         Text('Vínculo', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 4),
         const Text(
-          'O motorista só consegue entrar no app com uma van e uma rota vinculadas.',
+          'O motorista só consegue operar no app com uma van e uma rota vinculadas.',
           style: TextStyle(fontSize: 13, color: AppColors.textMuted),
         ),
         const SizedBox(height: 12),

@@ -28,6 +28,7 @@ class AdminVehiclesTab extends StatelessWidget {
         final v = list[index];
         final driver = controller.driverOfVehicle(v.id);
         return AdminListCard(
+          key: ValueKey('vehicle_${v.id}'),
           icon: Icons.directions_bus_rounded,
           title: v.titulo,
           lines: [
@@ -43,20 +44,29 @@ class AdminVehiclesTab extends StatelessWidget {
     );
   }
 
-  Future<void> _delete(BuildContext context, AdminVehicle v) async {
+  Future<bool> _delete(BuildContext context, AdminVehicle v) async {
     final driver = controller.driverOfVehicle(v.id);
     final confirmed = await showVbConfirm(
       context,
       title: 'Excluir ${v.titulo}?',
       message: driver == null
-          ? 'Esta ação não pode ser desfeita.'
-          : '${driver.nome} ficará sem van vinculada. Esta ação não pode ser desfeita.',
+          ? 'Esta ação pode ser desfeita na mensagem abaixo.'
+          : '${driver.nome} ficará sem van vinculada. Esta ação pode ser desfeita na mensagem abaixo.',
       confirmLabel: 'Excluir',
       danger: true,
     );
-    if (!confirmed || !context.mounted) return;
-    await runAdminAction(context, () => controller.deleteVehicle(v.id),
-        success: '${v.titulo} excluída.');
+    if (!confirmed || !context.mounted) return false;
+    await runAdminAction(
+      context,
+      () => controller.deleteVehicle(v.id),
+      success: '${v.titulo} excluída.',
+      onUndo: () => runAdminAction(
+        context,
+        () => controller.saveVehicle(v),
+        success: '${v.titulo} restaurada.',
+      ),
+    );
+    return true;
   }
 }
 
@@ -74,9 +84,9 @@ Future<void> showVehicleForm(
   AdminDashboardController controller, [
   AdminVehicle? vehicle,
 ]) async {
-  final result = await showDialog<AdminVehicle>(
+  final result = await showAdminBottomSheet<AdminVehicle>(
     context: context,
-    builder: (_) => _VehicleFormDialog(controller: controller, vehicle: vehicle),
+    builder: (_) => _VehicleFormBottomSheet(controller: controller, vehicle: vehicle),
   );
   if (result == null || !context.mounted) return;
   await runAdminAction(
@@ -86,17 +96,17 @@ Future<void> showVehicleForm(
   );
 }
 
-class _VehicleFormDialog extends StatefulWidget {
-  const _VehicleFormDialog({required this.controller, this.vehicle});
+class _VehicleFormBottomSheet extends StatefulWidget {
+  const _VehicleFormBottomSheet({required this.controller, this.vehicle});
 
   final AdminDashboardController controller;
   final AdminVehicle? vehicle;
 
   @override
-  State<_VehicleFormDialog> createState() => _VehicleFormDialogState();
+  State<_VehicleFormBottomSheet> createState() => _VehicleFormBottomSheetState();
 }
 
-class _VehicleFormDialogState extends State<_VehicleFormDialog> {
+class _VehicleFormBottomSheetState extends State<_VehicleFormBottomSheet> {
   final _formKey = GlobalKey<FormState>();
   late final _nome = TextEditingController(text: widget.vehicle?.vanNome ?? '');
   late final _placa = TextEditingController(text: widget.vehicle?.placa ?? '');
@@ -163,7 +173,7 @@ class _VehicleFormDialogState extends State<_VehicleFormDialog> {
   @override
   Widget build(BuildContext context) {
     final emRota = widget.vehicle?.emRota ?? false;
-    return AdminFormDialog(
+    return AdminFormBottomSheet(
       title: widget.vehicle == null ? 'Nova van' : 'Editar van',
       formKey: _formKey,
       onSave: _save,
@@ -171,21 +181,30 @@ class _VehicleFormDialogState extends State<_VehicleFormDialog> {
         TextFormField(
           controller: _nome,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Nome da van (ex: Van 10)'),
+          decoration: const InputDecoration(
+            labelText: 'Nome da van (ex: Van 10)',
+            prefixIcon: Icon(Icons.directions_bus_rounded),
+          ),
           validator: (v) => requiredField(v, 'Informe o nome da van'),
         ),
         const SizedBox(height: 12),
         TextFormField(
           controller: _placa,
           textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(labelText: 'Placa (ex: ABC-1234)'),
+          decoration: const InputDecoration(
+            labelText: 'Placa (ex: ABC-1234)',
+            prefixIcon: Icon(Icons.subtitles_rounded),
+          ),
           validator: _validarPlaca,
         ),
         const SizedBox(height: 12),
         TextFormField(
           controller: _capacidade,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'Capacidade (lugares)'),
+          decoration: const InputDecoration(
+            labelText: 'Capacidade (lugares)',
+            prefixIcon: Icon(Icons.event_seat_rounded),
+          ),
           validator: _validarCapacidade,
         ),
         const SizedBox(height: 12),
@@ -201,7 +220,10 @@ class _VehicleFormDialogState extends State<_VehicleFormDialog> {
                 ? AdminVehicle.statusIndisponivel
                 : AdminVehicle.statusDisponivel,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Situação'),
+            decoration: const InputDecoration(
+              labelText: 'Situação',
+              prefixIcon: Icon(Icons.info_outline_rounded),
+            ),
             items: const [
               DropdownMenuItem(
                 value: AdminVehicle.statusDisponivel,

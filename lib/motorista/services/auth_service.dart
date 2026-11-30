@@ -1,10 +1,17 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'firestore_paths.dart';
 import 'modo_teste.dart';
 
 class AuthService {
-  AuthService({FirebaseAuth? auth}) : _auth = auth ?? FirebaseAuth.instance;
+  AuthService({FirebaseAuth? auth, FirebaseFirestore? firestore})
+      : _auth = auth ?? FirebaseAuth.instance,
+        _firestore = firestore;
 
   final FirebaseAuth _auth;
+  final FirebaseFirestore? _firestore;
+
+  FirebaseFirestore get _db => _firestore ?? FirebaseFirestore.instance;
 
   static const _dominioEmail = 'vanbora.com.br';
 
@@ -14,9 +21,29 @@ class AuthService {
     if (ModoTeste.credenciaisValidas(usuario, senha)) {
       return ModoTeste.uid;
     }
-    final login = usuario.trim();
+    final login = usuario.trim().toLowerCase();
+    final pass = senha.trim();
+
+    // 1. Tenta autenticar pelas credenciais criadas pelo Admin no Firestore
+    try {
+      final snap = await _db
+          .collection(FirestorePaths.motoristas)
+          .where('usuario', isEqualTo: login)
+          .limit(1)
+          .get();
+      if (snap.docs.isNotEmpty) {
+        final doc = snap.docs.first;
+        final data = doc.data();
+        final senhaCadastrada = (data['senha'] as String? ?? '').trim();
+        if (senhaCadastrada.isNotEmpty && senhaCadastrada == pass) {
+          return doc.id;
+        }
+      }
+    } catch (_) {}
+
+    // 2. Fallback para Firebase Auth tradicional
     final email = login.contains('@') ? login : '$login@$_dominioEmail';
-    final credential = await _auth.signInWithEmailAndPassword(email: email, password: senha);
+    final credential = await _auth.signInWithEmailAndPassword(email: email, password: pass);
     return credential.user!.uid;
   }
 

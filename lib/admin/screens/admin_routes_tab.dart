@@ -26,6 +26,7 @@ class AdminRoutesTab extends StatelessWidget {
         final r = list[index];
         final motoristas = controller.driversOfRoute(r.id);
         return AdminListCard(
+          key: ValueKey('route_${r.id}'),
           icon: Icons.map_rounded,
           title: 'Rota ${r.codigo}',
           lines: [
@@ -44,20 +45,29 @@ class AdminRoutesTab extends StatelessWidget {
     );
   }
 
-  Future<void> _delete(BuildContext context, AdminRoute r) async {
+  Future<bool> _delete(BuildContext context, AdminRoute r) async {
     final motoristas = controller.driversOfRoute(r.id).length;
     final confirmed = await showVbConfirm(
       context,
       title: 'Excluir rota ${r.codigo}?',
       message: motoristas == 0
-          ? 'Esta ação não pode ser desfeita.'
-          : '$motoristas motorista(s) ficarão sem rota vinculada. Esta ação não pode ser desfeita.',
+          ? 'Esta ação pode ser desfeita na mensagem abaixo.'
+          : '$motoristas motorista(s) ficarão sem rota vinculada. Esta ação pode ser desfeita na mensagem abaixo.',
       confirmLabel: 'Excluir',
       danger: true,
     );
-    if (!confirmed || !context.mounted) return;
-    await runAdminAction(context, () => controller.deleteRoute(r.id),
-        success: 'Rota ${r.codigo} excluída.');
+    if (!confirmed || !context.mounted) return false;
+    await runAdminAction(
+      context,
+      () => controller.deleteRoute(r.id),
+      success: 'Rota ${r.codigo} excluída.',
+      onUndo: () => runAdminAction(
+        context,
+        () => controller.saveRoute(r),
+        success: 'Rota ${r.codigo} restaurada.',
+      ),
+    );
+    return true;
   }
 }
 
@@ -66,9 +76,9 @@ Future<void> showRouteForm(
   AdminDashboardController controller, [
   AdminRoute? route,
 ]) async {
-  final result = await showDialog<AdminRoute>(
+  final result = await showAdminBottomSheet<AdminRoute>(
     context: context,
-    builder: (_) => _RouteFormDialog(controller: controller, route: route),
+    builder: (_) => _RouteFormBottomSheet(controller: controller, route: route),
   );
   if (result == null || !context.mounted) return;
   await runAdminAction(
@@ -78,17 +88,17 @@ Future<void> showRouteForm(
   );
 }
 
-class _RouteFormDialog extends StatefulWidget {
-  const _RouteFormDialog({required this.controller, this.route});
+class _RouteFormBottomSheet extends StatefulWidget {
+  const _RouteFormBottomSheet({required this.controller, this.route});
 
   final AdminDashboardController controller;
   final AdminRoute? route;
 
   @override
-  State<_RouteFormDialog> createState() => _RouteFormDialogState();
+  State<_RouteFormBottomSheet> createState() => _RouteFormBottomSheetState();
 }
 
-class _RouteFormDialogState extends State<_RouteFormDialog> {
+class _RouteFormBottomSheetState extends State<_RouteFormBottomSheet> {
   final _formKey = GlobalKey<FormState>();
   late final _codigo = TextEditingController(text: widget.route?.codigo ?? '');
   late final _origem = TextEditingController(text: widget.route?.origem ?? '');
@@ -136,7 +146,7 @@ class _RouteFormDialogState extends State<_RouteFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AdminFormDialog(
+    return AdminFormBottomSheet(
       title: widget.route == null ? 'Nova rota' : 'Editar rota',
       formKey: _formKey,
       onSave: _save,
@@ -144,28 +154,40 @@ class _RouteFormDialogState extends State<_RouteFormDialog> {
         TextFormField(
           controller: _codigo,
           textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(labelText: 'Código da rota (ex: RF12)'),
+          decoration: const InputDecoration(
+            labelText: 'Código da rota (ex: RF12)',
+            prefixIcon: Icon(Icons.tag_rounded),
+          ),
           validator: _validarCodigo,
         ),
         const SizedBox(height: 12),
         TextFormField(
           controller: _origem,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Origem'),
+          decoration: const InputDecoration(
+            labelText: 'Origem',
+            prefixIcon: Icon(Icons.trip_origin_rounded),
+          ),
           validator: (v) => requiredField(v, 'Informe a origem'),
         ),
         const SizedBox(height: 12),
         TextFormField(
           controller: _destino,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Destino'),
+          decoration: const InputDecoration(
+            labelText: 'Destino',
+            prefixIcon: Icon(Icons.place_rounded),
+          ),
           validator: (v) => requiredField(v, 'Informe o destino'),
         ),
         const SizedBox(height: 12),
         TextFormField(
           controller: _intervalo,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'Intervalo entre as vans (min)'),
+          decoration: const InputDecoration(
+            labelText: 'Intervalo entre as vans (min)',
+            prefixIcon: Icon(Icons.schedule_rounded),
+          ),
           validator: _validarIntervalo,
         ),
       ],
