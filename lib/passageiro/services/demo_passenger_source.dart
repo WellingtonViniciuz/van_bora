@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
-import '../../motorista/models/occupancy.dart';
+import '../../core/domain/entities/occupancy.dart';
 import '../../motorista/services/modo_teste.dart';
 import '../models/live_van.dart';
 import '../models/passenger_route.dart';

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/domain/entities/driver.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/vb_confirm_dialog.dart';
 import '../controllers/admin_dashboard_controller.dart';
-import '../models/admin_driver.dart';
 import '../widgets/admin_widgets.dart';
 
 class AdminDriversTab extends StatelessWidget {
@@ -48,7 +48,7 @@ class AdminDriversTab extends StatelessWidget {
     );
   }
 
-  Future<bool> _delete(BuildContext context, AdminDriver d) async {
+  Future<bool> _delete(BuildContext context, Driver d) async {
     final confirmed = await showVbConfirm(
       context,
       title: 'Excluir ${d.nome}?',
@@ -73,12 +73,12 @@ class AdminDriversTab extends StatelessWidget {
   }
 }
 
-typedef _DriverForm = ({AdminDriver driver, String vanId, String rotaId});
+typedef _DriverForm = ({Driver driver, String vanId, String rotaId});
 
 Future<void> showDriverForm(
   BuildContext context,
   AdminDashboardController controller, [
-  AdminDriver? driver,
+  Driver? driver,
 ]) async {
   final result = await showAdminBottomSheet<_DriverForm>(
     context: context,
@@ -98,7 +98,7 @@ class _DriverFormBottomSheet extends StatefulWidget {
   const _DriverFormBottomSheet({required this.controller, this.driver});
 
   final AdminDashboardController controller;
-  final AdminDriver? driver;
+  final Driver? driver;
 
   @override
   State<_DriverFormBottomSheet> createState() => _DriverFormBottomSheetState();
@@ -111,7 +111,6 @@ class _DriverFormBottomSheetState extends State<_DriverFormBottomSheet> {
   late final _senha = TextEditingController(text: widget.driver?.senha ?? '');
   bool _mostrarSenha = false;
 
-  // '' = sem vínculo. Ignora ids de vans/rotas que foram excluídas.
   late String _vanId = widget.controller.vehicleById(widget.driver?.vanId ?? '')?.id ?? '';
   late String _rotaId = widget.controller.routeById(widget.driver?.rotaId ?? '')?.id ?? '';
 
@@ -125,7 +124,7 @@ class _DriverFormBottomSheetState extends State<_DriverFormBottomSheet> {
 
   void _save() {
     if (!_formKey.currentState!.validate()) return;
-    final base = widget.driver ?? const AdminDriver(id: '', nome: '');
+    final base = widget.driver ?? const Driver(id: '', nome: '');
     Navigator.pop<_DriverForm>(
       context,
       (

@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../models/driver_assignment.dart';
-import '../models/occupancy.dart';
+import '../../core/domain/entities/occupancy.dart';
 import '../models/pending_event.dart';
 import '../services/motorista_services.dart';
 

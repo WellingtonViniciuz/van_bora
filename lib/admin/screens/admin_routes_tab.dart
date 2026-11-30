@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/domain/entities/route.dart';
 import '../../core/widgets/vb_confirm_dialog.dart';
 import '../controllers/admin_dashboard_controller.dart';
-import '../models/admin_route.dart';
 import '../widgets/admin_widgets.dart';
 
 class AdminRoutesTab extends StatelessWidget {
@@ -45,7 +45,7 @@ class AdminRoutesTab extends StatelessWidget {
     );
   }
 
-  Future<bool> _delete(BuildContext context, AdminRoute r) async {
+  Future<bool> _delete(BuildContext context, VanRoute r) async {
     final motoristas = controller.driversOfRoute(r.id).length;
     final confirmed = await showVbConfirm(
       context,
@@ -74,9 +74,9 @@ class AdminRoutesTab extends StatelessWidget {
 Future<void> showRouteForm(
   BuildContext context,
   AdminDashboardController controller, [
-  AdminRoute? route,
+  VanRoute? route,
 ]) async {
-  final result = await showAdminBottomSheet<AdminRoute>(
+  final result = await showAdminBottomSheet<VanRoute>(
     context: context,
     builder: (_) => _RouteFormBottomSheet(controller: controller, route: route),
   );
@@ -92,7 +92,7 @@ class _RouteFormBottomSheet extends StatefulWidget {
   const _RouteFormBottomSheet({required this.controller, this.route});
 
   final AdminDashboardController controller;
-  final AdminRoute? route;
+  final VanRoute? route;
 
   @override
   State<_RouteFormBottomSheet> createState() => _RouteFormBottomSheetState();
@@ -134,7 +134,7 @@ class _RouteFormBottomSheetState extends State<_RouteFormBottomSheet> {
     if (!_formKey.currentState!.validate()) return;
     Navigator.pop(
       context,
-      AdminRoute(
+      VanRoute(
         id: widget.route?.id ?? '',
         codigo: _codigo.text.trim().toUpperCase(),
         origem: _origem.text.trim(),

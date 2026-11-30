@@ -2,13 +2,16 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../../core/domain/entities/driver.dart';
+import '../../../core/domain/entities/route.dart';
+import '../../../core/domain/entities/van.dart';
 import '../../motorista/models/queue_entry.dart';
 import '../../motorista/services/firestore_paths.dart';
 import '../../motorista/services/modo_teste.dart';
-import '../models/admin_driver.dart';
-import '../models/admin_route.dart';
+import '../infra/models/driver_model.dart';
+import '../infra/models/route_model.dart';
+import '../infra/models/van_model.dart';
 import '../models/admin_trip.dart';
-import '../models/admin_vehicle.dart';
 
 /// Acesso aos dados do admin. Em debug (`ModoTeste.ativo`) usa dados em
 /// memória; em release lê e grava no Firestore.
@@ -42,17 +45,17 @@ class AdminRemoteService {
 
   // ---------------------------------------------------------------- Vans
 
-  Stream<List<AdminVehicle>> watchVehicles() {
+  Stream<List<Van>> watchVehicles() {
     if (ModoTeste.ativo) {
       return _mock.watch(_mock.vehiclesSnapshot, refresh: const Duration(seconds: 10));
     }
     return _db.collection(FirestorePaths.vans).snapshots().map(
-          (snap) => snap.docs.map((d) => AdminVehicle.fromMap(d.id, d.data())).toList()
+          (snap) => snap.docs.map((d) => VanModel.fromMap(d.id, d.data())).toList()
             ..sort((a, b) => a.vanNome.compareTo(b.vanNome)),
         );
   }
 
-  Future<void> saveVehicle(AdminVehicle vehicle) async {
+  Future<void> saveVehicle(Van vehicle) async {
     if (ModoTeste.ativo) {
       _mock.upsert(_mock.vehicles, vehicle, (v) => v.id);
       return;
@@ -60,7 +63,7 @@ class AdminRemoteService {
     await _db
         .collection(FirestorePaths.vans)
         .doc(vehicle.id)
-        .set(vehicle.toMap(), SetOptions(merge: true));
+        .set(VanModel.toMap(vehicle), SetOptions(merge: true));
   }
 
   Future<void> deleteVehicle(String id) async {
@@ -73,20 +76,20 @@ class AdminRemoteService {
 
   // ---------------------------------------------------------------- Rotas
 
-  Stream<List<AdminRoute>> watchRoutes() {
+  Stream<List<VanRoute>> watchRoutes() {
     if (ModoTeste.ativo) return _mock.watch(() => List.of(_mock.routes));
     return _db.collection(rotas).snapshots().map(
-          (snap) => snap.docs.map((d) => AdminRoute.fromMap(d.id, d.data())).toList()
+          (snap) => snap.docs.map((d) => RouteModel.fromMap(d.id, d.data())).toList()
             ..sort((a, b) => a.codigo.compareTo(b.codigo)),
         );
   }
 
-  Future<void> saveRoute(AdminRoute route) async {
+  Future<void> saveRoute(VanRoute route) async {
     if (ModoTeste.ativo) {
       _mock.upsert(_mock.routes, route, (r) => r.id);
       return;
     }
-    await _db.collection(rotas).doc(route.id).set(route.toMap(), SetOptions(merge: true));
+    await _db.collection(rotas).doc(route.id).set(RouteModel.toMap(route), SetOptions(merge: true));
   }
 
   Future<void> deleteRoute(String id) async {
@@ -99,15 +102,15 @@ class AdminRemoteService {
 
   // ---------------------------------------------------------------- Motoristas
 
-  Stream<List<AdminDriver>> watchDrivers() {
+  Stream<List<Driver>> watchDrivers() {
     if (ModoTeste.ativo) return _mock.watch(() => List.of(_mock.drivers));
     return _db.collection(FirestorePaths.motoristas).snapshots().map(
-          (snap) => snap.docs.map((d) => AdminDriver.fromMap(d.id, d.data())).toList()
+          (snap) => snap.docs.map((d) => DriverModel.fromMap(d.id, d.data())).toList()
             ..sort((a, b) => a.nome.compareTo(b.nome)),
         );
   }
 
-  Future<void> saveDriver(AdminDriver driver) async {
+  Future<void> saveDriver(Driver driver) async {
     if (ModoTeste.ativo) {
       _mock.upsert(_mock.drivers, driver, (d) => d.id);
       return;
@@ -115,7 +118,7 @@ class AdminRemoteService {
     await _db
         .collection(FirestorePaths.motoristas)
         .doc(driver.id)
-        .set(driver.toMap(), SetOptions(merge: true));
+        .set(DriverModel.toMap(driver), SetOptions(merge: true));
   }
 
   Future<void> deleteDriver(String id) async {
@@ -190,39 +193,39 @@ class _MockStore {
   /// Vans que estão "transmitindo" a localização na simulação.
   final _online = {'van12'};
 
-  final vehicles = <AdminVehicle>[
-    const AdminVehicle(
+  final vehicles = <Van>[
+    const Van(
       id: 'van12',
-      vanNome: 'Van 12',
+      nome: 'Van 12',
       placa: 'QXV-4821',
       capacidade: 15,
-      status: AdminVehicle.statusEmRota,
+      status: VanStatus.emRota,
     ),
-    const AdminVehicle(
+    const Van(
       id: 'van08',
-      vanNome: 'Van 08',
+      nome: 'Van 08',
       placa: 'KPT-9123',
       capacidade: 15,
-      status: AdminVehicle.statusDisponivel,
+      status: VanStatus.disponivel,
     ),
-    const AdminVehicle(
+    const Van(
       id: 'van04',
-      vanNome: 'Van 04',
+      nome: 'Van 04',
       placa: 'MNO-3482',
       capacidade: 18,
-      status: AdminVehicle.statusEmRota,
+      status: VanStatus.emRota,
     ),
   ];
 
-  final routes = <AdminRoute>[
-    const AdminRoute(
+  final routes = <VanRoute>[
+    const VanRoute(
       id: 'rf09',
       codigo: 'RF09',
       origem: 'Centro',
       destino: 'IFPE',
       intervaloMinutos: 30,
     ),
-    const AdminRoute(
+    const VanRoute(
       id: 'rf10',
       codigo: 'RF10',
       origem: 'Boa Viagem',
@@ -231,8 +234,8 @@ class _MockStore {
     ),
   ];
 
-  final drivers = <AdminDriver>[
-    const AdminDriver(
+  final drivers = <Driver>[
+    const Driver(
       id: ModoTeste.uid,
       nome: 'Motorista de Teste',
       vanId: 'van12',
@@ -243,7 +246,7 @@ class _MockStore {
       origem: 'Centro',
       destino: 'IFPE',
     ),
-    const AdminDriver(
+    const Driver(
       id: 'teste-van08',
       nome: 'Roberto',
       vanId: 'van08',
@@ -254,7 +257,7 @@ class _MockStore {
       origem: 'Boa Viagem',
       destino: 'IFPE',
     ),
-    const AdminDriver(
+    const Driver(
       id: 'teste-van04',
       nome: 'Carlos',
       vanId: 'van04',
@@ -269,7 +272,7 @@ class _MockStore {
 
   final trips = <AdminTrip>[];
 
-  List<AdminVehicle> vehiclesSnapshot() {
+  List<Van> vehiclesSnapshot() {
     final agora = DateTime.now();
     return [
       for (final v in vehicles)
@@ -280,7 +283,7 @@ class _MockStore {
   /// Na simulação, todo motorista com van disponível e rota está na fila.
   List<QueueEntry> queueSnapshot() {
     final disponiveis = {
-      for (final v in vehicles.where((v) => v.status == AdminVehicle.statusDisponivel)) v.id
+      for (final v in vehicles.where((v) => v.status == VanStatus.disponivel)) v.id
     };
     var ordem = 0;
     return [

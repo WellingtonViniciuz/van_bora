@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:vanbora_motorista/motorista/models/occupancy.dart';
+import 'package:vanbora_motorista/core/domain/entities/occupancy.dart';
 import 'package:vanbora_motorista/passageiro/models/live_van.dart';
 import 'package:vanbora_motorista/passageiro/models/passenger_route.dart';
 import 'package:vanbora_motorista/passageiro/services/live_van_assembler.dart';

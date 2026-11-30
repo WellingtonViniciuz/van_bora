@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:vanbora_motorista/motorista/models/occupancy.dart';
+import 'package:vanbora_motorista/core/domain/entities/occupancy.dart';
 import 'package:vanbora_motorista/passageiro/models/live_van.dart';
 import 'package:vanbora_motorista/passageiro/models/passenger_route.dart';
 import 'package:vanbora_motorista/passageiro/widgets/passenger_map.dart';
@@ -40,7 +40,7 @@ void main() {
     expect(find.text('RF09'), findsOneWidget);
     expect(find.text('Centro → IFPE'), findsOneWidget);
     expect(find.text('2 em rota'), findsOneWidget);
-    expect(find.text('a cada 30 min'), findsOneWidget);
+    expect(find.text('Saídas a cada 30 min'), findsOneWidget);
     await tester.tap(find.byType(RouteTile));
     expect(tocou, isTrue);
   });

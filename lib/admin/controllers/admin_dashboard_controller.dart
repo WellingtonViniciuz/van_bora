@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/domain/entities/driver.dart';
+import '../../core/domain/entities/route.dart';
+import '../../core/domain/entities/van.dart';
 import '../../motorista/models/queue_entry.dart';
-import '../models/admin_driver.dart';
 import '../models/admin_overview.dart';
-import '../models/admin_route.dart';
 import '../models/admin_trip.dart';
-import '../models/admin_vehicle.dart';
 import '../services/admin_remote_service.dart';
 
 class AdminDashboardController extends ChangeNotifier {
@@ -47,17 +47,17 @@ class AdminDashboardController extends ChangeNotifier {
   Timer? _ticker;
   bool _disposed = false;
 
-  List<AdminVehicle> _vehicles = [];
-  List<AdminRoute> _routes = [];
-  List<AdminDriver> _drivers = [];
+  List<Van> _vehicles = [];
+  List<VanRoute> _routes = [];
+  List<Driver> _drivers = [];
   List<QueueEntry> _queue = [];
   List<AdminTrip> _trips = [];
   bool _loadedVehicles = false;
   String? _error;
 
-  List<AdminVehicle> get vehicles => _vehicles;
-  List<AdminRoute> get routes => _routes;
-  List<AdminDriver> get drivers => _drivers;
+  List<Van> get vehicles => _vehicles;
+  List<VanRoute> get routes => _routes;
+  List<Driver> get drivers => _drivers;
   bool get loaded => _loadedVehicles;
   String? get error => _error;
 
@@ -70,13 +70,13 @@ class AdminDashboardController extends ChangeNotifier {
 
   // ---------------------------------------------------------------- Consultas
 
-  AdminVehicle? vehicleById(String id) => _find(_vehicles, (v) => v.id == id);
-  AdminRoute? routeById(String id) => _find(_routes, (r) => r.id == id);
+  Van? vehicleById(String id) => _find(_vehicles, (v) => v.id == id);
+  VanRoute? routeById(String id) => _find(_routes, (r) => r.id == id);
 
-  AdminDriver? driverOfVehicle(String vanId) =>
+  Driver? driverOfVehicle(String vanId) =>
       vanId.isEmpty ? null : _find(_drivers, (d) => d.vanId == vanId);
 
-  List<AdminDriver> driversOfRoute(String rotaId) =>
+  List<Driver> driversOfRoute(String rotaId) =>
       _drivers.where((d) => d.rotaId == rotaId).toList();
 
   bool placaEmUso(String placa, {String exceptId = ''}) {
@@ -91,7 +91,7 @@ class AdminDashboardController extends ChangeNotifier {
 
   // ---------------------------------------------------------------- Vans
 
-  Future<void> saveVehicle(AdminVehicle vehicle) async {
+  Future<void> saveVehicle(Van vehicle) async {
     final v = vehicle.id.isEmpty ? vehicle.copyWith(id: _remote.newId('van')) : vehicle;
     _vehicles = _upsert(_vehicles, v, (e) => e.id);
     _notify();
@@ -113,7 +113,7 @@ class AdminDashboardController extends ChangeNotifier {
 
   // ---------------------------------------------------------------- Rotas
 
-  Future<void> saveRoute(AdminRoute route) async {
+  Future<void> saveRoute(VanRoute route) async {
     final r = route.id.isEmpty ? route.copyWith(id: _remote.newId('rota')) : route;
     _routes = _upsert(_routes, r, (e) => e.id);
     _notify();
@@ -136,7 +136,7 @@ class AdminDashboardController extends ChangeNotifier {
 
   /// Salva o motorista vinculado à van [vanId] e à rota [rotaId]
   /// (vazio = sem vínculo). Uma van só pode ter um motorista.
-  Future<void> saveDriver(AdminDriver driver, {String vanId = '', String rotaId = ''}) async {
+  Future<void> saveDriver(Driver driver, {String vanId = '', String rotaId = ''}) async {
     final id = driver.id.isEmpty ? _remote.newId('motorista') : driver.id;
     final ocupante = driverOfVehicle(vanId);
     if (ocupante != null && ocupante.id != id) {
@@ -154,7 +154,7 @@ class AdminDashboardController extends ChangeNotifier {
     await _remote.deleteDriver(id);
   }
 
-  Future<void> _saveDriverLocal(AdminDriver d) async {
+  Future<void> _saveDriverLocal(Driver d) async {
     _drivers = _upsert(_drivers, d, (e) => e.id);
     _notify();
     await _remote.saveDriver(d);

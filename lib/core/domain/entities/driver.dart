@@ -1,8 +1,8 @@
-import 'admin_route.dart';
-import 'admin_vehicle.dart';
+import 'route.dart';
+import 'van.dart';
 
-class AdminDriver {
-  const AdminDriver({
+class Driver {
+  const Driver({
     required this.id,
     required this.nome,
     this.usuario = '',
@@ -16,8 +16,8 @@ class AdminDriver {
     this.destino = '',
   });
 
-  factory AdminDriver.fromMap(String id, Map<String, dynamic> map) {
-    return AdminDriver(
+  factory Driver.fromMap(String id, Map<String, dynamic> map) {
+    return Driver(
       id: id,
       nome: map['nome'] as String? ?? '',
       usuario: map['usuario'] as String? ?? '',
@@ -44,11 +44,28 @@ class AdminDriver {
   final String origem;
   final String destino;
 
+  String get motoristaId => id;
   bool get temVan => vanId.isNotEmpty;
   bool get temRota => rotaId.isNotEmpty;
   bool get vinculado => temVan && temRota;
 
-  AdminDriver copyWith({
+  String get vanTitle => '$vanNome – $placa';
+  String get rotaSubtitle => 'Rota $rotaCodigo · $origem → $destino';
+
+  Map<String, dynamic> toMap() => {
+        'nome': nome,
+        'usuario': usuario,
+        'senha': senha,
+        'vanId': vanId,
+        'vanNome': vanNome,
+        'placa': placa,
+        'rotaId': rotaId,
+        'rotaCodigo': rotaCodigo,
+        'origem': origem,
+        'destino': destino,
+      };
+
+  Driver copyWith({
     String? id,
     String? nome,
     String? usuario,
@@ -61,7 +78,7 @@ class AdminDriver {
     String? origem,
     String? destino,
   }) {
-    return AdminDriver(
+    return Driver(
       id: id ?? this.id,
       nome: nome ?? this.nome,
       usuario: usuario ?? this.usuario,
@@ -76,10 +93,10 @@ class AdminDriver {
     );
   }
 
-  AdminDriver comVinculo({AdminVehicle? van, AdminRoute? rota}) {
+  Driver comVinculo({Van? van, VanRoute? rota}) {
     return copyWith(
       vanId: van?.id ?? '',
-      vanNome: van?.vanNome ?? '',
+      vanNome: van?.nome ?? '',
       placa: van?.placa ?? '',
       rotaId: rota?.id ?? '',
       rotaCodigo: rota?.codigo ?? '',
@@ -87,17 +104,4 @@ class AdminDriver {
       destino: rota?.destino ?? '',
     );
   }
-
-  Map<String, dynamic> toMap() => {
-        'nome': nome,
-        'usuario': usuario,
-        'senha': senha,
-        'vanId': vanId,
-        'vanNome': vanNome,
-        'placa': placa,
-        'rotaId': rotaId,
-        'rotaCodigo': rotaCodigo,
-        'origem': origem,
-        'destino': destino,
-      };
 }

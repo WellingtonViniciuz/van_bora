@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/domain/entities/van.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/vb_confirm_dialog.dart';
 import '../../core/widgets/vb_status_badge.dart';
 import '../controllers/admin_dashboard_controller.dart';
-import '../models/admin_vehicle.dart';
 import '../widgets/admin_widgets.dart';
 
 class AdminVehiclesTab extends StatelessWidget {
@@ -44,7 +44,7 @@ class AdminVehiclesTab extends StatelessWidget {
     );
   }
 
-  Future<bool> _delete(BuildContext context, AdminVehicle v) async {
+  Future<bool> _delete(BuildContext context, Van v) async {
     final driver = controller.driverOfVehicle(v.id);
     final confirmed = await showVbConfirm(
       context,
@@ -70,10 +70,10 @@ class AdminVehiclesTab extends StatelessWidget {
   }
 }
 
-Widget vehicleStatusBadge(AdminVehicle v) {
+Widget vehicleStatusBadge(Van v) {
   final (color, background) = switch (v.status) {
-    AdminVehicle.statusEmRota => (AppColors.success, AppColors.successSoft),
-    AdminVehicle.statusIndisponivel => (AppColors.textMuted, AppColors.neutralSoft),
+    VanStatus.emRota => (AppColors.success, AppColors.successSoft),
+    VanStatus.indisponivel => (AppColors.textMuted, AppColors.neutralSoft),
     _ => (AppColors.primary, AppColors.primarySoft),
   };
   return VbStatusBadge(label: v.statusLabel, color: color, background: background);
@@ -82,9 +82,9 @@ Widget vehicleStatusBadge(AdminVehicle v) {
 Future<void> showVehicleForm(
   BuildContext context,
   AdminDashboardController controller, [
-  AdminVehicle? vehicle,
+  Van? vehicle,
 ]) async {
-  final result = await showAdminBottomSheet<AdminVehicle>(
+  final result = await showAdminBottomSheet<Van>(
     context: context,
     builder: (_) => _VehicleFormBottomSheet(controller: controller, vehicle: vehicle),
   );
@@ -100,7 +100,7 @@ class _VehicleFormBottomSheet extends StatefulWidget {
   const _VehicleFormBottomSheet({required this.controller, this.vehicle});
 
   final AdminDashboardController controller;
-  final AdminVehicle? vehicle;
+  final Van? vehicle;
 
   @override
   State<_VehicleFormBottomSheet> createState() => _VehicleFormBottomSheetState();
@@ -108,11 +108,11 @@ class _VehicleFormBottomSheet extends StatefulWidget {
 
 class _VehicleFormBottomSheetState extends State<_VehicleFormBottomSheet> {
   final _formKey = GlobalKey<FormState>();
-  late final _nome = TextEditingController(text: widget.vehicle?.vanNome ?? '');
+  late final _nome = TextEditingController(text: widget.vehicle?.nome ?? '');
   late final _placa = TextEditingController(text: widget.vehicle?.placa ?? '');
   late final _capacidade =
       TextEditingController(text: (widget.vehicle?.capacidade ?? 15).toString());
-  late String _status = widget.vehicle?.status ?? AdminVehicle.statusDisponivel;
+  late VanStatus _status = widget.vehicle?.status ?? VanStatus.disponivel;
 
   static final _placaValida = RegExp(r'^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$');
 
@@ -152,17 +152,17 @@ class _VehicleFormBottomSheetState extends State<_VehicleFormBottomSheet> {
   void _save() {
     if (!_formKey.currentState!.validate()) return;
     final base = widget.vehicle ??
-        const AdminVehicle(
+        const Van(
           id: '',
-          vanNome: '',
+          nome: '',
           placa: '',
           capacidade: 15,
-          status: AdminVehicle.statusDisponivel,
+          status: VanStatus.disponivel,
         );
     Navigator.pop(
       context,
       base.copyWith(
-        vanNome: _nome.text.trim(),
+        nome: _nome.text.trim(),
         placa: _formatarPlaca(_placa.text),
         capacidade: int.parse(_capacidade.text.trim()),
         status: _status,
@@ -172,7 +172,7 @@ class _VehicleFormBottomSheetState extends State<_VehicleFormBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final emRota = widget.vehicle?.emRota ?? false;
+    final emRota = widget.vehicle?.emOperacao ?? false;
     return AdminFormBottomSheet(
       title: widget.vehicle == null ? 'Nova van' : 'Editar van',
       formKey: _formKey,
@@ -214,11 +214,10 @@ class _VehicleFormBottomSheetState extends State<_VehicleFormBottomSheet> {
             style: TextStyle(fontSize: 13, color: AppColors.textMuted),
           )
         else
-          DropdownButtonFormField<String>(
-            // ignore: deprecated_member_use
-            value: _status == AdminVehicle.statusIndisponivel
-                ? AdminVehicle.statusIndisponivel
-                : AdminVehicle.statusDisponivel,
+          DropdownButtonFormField<VanStatus>(
+            initialValue: _status == VanStatus.indisponivel
+                ? VanStatus.indisponivel
+                : VanStatus.disponivel,
             isExpanded: true,
             decoration: const InputDecoration(
               labelText: 'Situação',
@@ -226,15 +225,15 @@ class _VehicleFormBottomSheetState extends State<_VehicleFormBottomSheet> {
             ),
             items: const [
               DropdownMenuItem(
-                value: AdminVehicle.statusDisponivel,
+                value: VanStatus.disponivel,
                 child: Text('Disponível'),
               ),
               DropdownMenuItem(
-                value: AdminVehicle.statusIndisponivel,
+                value: VanStatus.indisponivel,
                 child: Text('Indisponível (manutenção)'),
               ),
             ],
-            onChanged: (v) => setState(() => _status = v ?? AdminVehicle.statusDisponivel),
+            onChanged: (v) => setState(() => _status = v ?? VanStatus.disponivel),
           ),
       ],
     );

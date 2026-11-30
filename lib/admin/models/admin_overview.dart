@@ -1,8 +1,8 @@
+import '../../core/domain/entities/route.dart';
+import '../../core/domain/entities/van.dart';
 import '../../motorista/models/queue_entry.dart';
-import 'admin_route.dart';
 import 'admin_time.dart';
 import 'admin_trip.dart';
-import 'admin_vehicle.dart';
 
 enum AdminActivityKind { iniciada, encerrada, semConexao }
 
@@ -42,8 +42,8 @@ class AdminOverview {
   final List<AdminActivity> atividades;
 
   factory AdminOverview.build({
-    required List<AdminVehicle> vehicles,
-    required List<AdminRoute> routes,
+    required List<Van> vehicles,
+    required List<VanRoute> routes,
     required List<QueueEntry> queue,
     required List<AdminTrip> trips,
     DateTime? now,
@@ -56,7 +56,7 @@ class AdminOverview {
 
     final operando =
         vehicles.where((v) => v.emRota || vansComViagem.contains(v.id)).toList();
-    bool conectada(AdminVehicle v) =>
+    bool conectada(Van v) =>
         v.localizacaoEm != null && agora.difference(v.localizacaoEm!) <= limiteConexao;
     final desconectadas = operando.where((v) => !conectada(v)).toList();
 

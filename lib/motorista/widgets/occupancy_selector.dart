@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../models/occupancy.dart';
+import '../../core/domain/entities/occupancy.dart';
 
 class OccupancySelector extends StatelessWidget {
   const OccupancySelector({

@@ -1,6 +1,6 @@
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
-import '../../motorista/models/occupancy.dart';
+import '../../core/domain/entities/occupancy.dart';
 import 'passenger_route.dart';
 
 /// Situação da van como gravada em `vans.status` pelo admin e pelo motorista.

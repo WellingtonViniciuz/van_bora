@@ -1,12 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-// Deletar
 import 'package:flutter/foundation.dart';
-import 'modo_teste.dart';
-// Depois
+
+import '../../admin/infra/models/driver_model.dart' as dm;
 import '../models/driver_assignment.dart';
 import '../models/pending_event.dart';
 import '../models/queue_entry.dart';
 import 'firestore_paths.dart';
+import 'modo_teste.dart';
 
 class MotoristaRemoteService {
   MotoristaRemoteService({FirebaseFirestore? firestore})
@@ -19,7 +19,7 @@ class MotoristaRemoteService {
     final doc = await _db.collection(FirestorePaths.motoristas).doc(motoristaId).get();
     final data = doc.data();
     if (data == null) return null;
-    return DriverAssignment.fromMap(doc.id, data);
+    return dm.DriverModel.fromMap(doc.id, data);
   }
 
   Stream<List<QueueEntry>> watchQueue(String rotaId) {

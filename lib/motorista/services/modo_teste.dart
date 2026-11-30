@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../models/driver_assignment.dart';
+import '../../core/domain/entities/driver.dart';
 import '../models/queue_entry.dart';
 
 /// Login de teste para desenvolvimento. Só funciona em modo debug.
@@ -18,8 +18,8 @@ class ModoTeste {
     return ativo && user.trim() == usuario && pass == senha;
   }
 
-  static const assignment = DriverAssignment(
-    motoristaId: uid,
+  static const assignment = Driver(
+    id: uid,
     nome: 'Motorista de Teste',
     vanId: 'van12',
     vanNome: 'Van 12',

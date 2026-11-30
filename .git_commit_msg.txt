@@ -1,0 +1,8 @@
+refactor(clean-dart): refatora projeto para Clean Dart com domínio core compartilhado
+
+- Centraliza entidades puras de domínio na camada core (Van, Driver, VanRoute, Trip, Occupancy, RouteStop, Failures).
+- Remove modelos intermediários redundantes (admin_driver, admin_route, admin_vehicle).
+- Conecta diretamente controllers, serviços e telas do admin às entidades do core.
+- Atualiza camada de infraestrutura com Mappers (VanModel, RouteModel, DriverModel) para conversão do Firestore.
+- Padroniza imports de ocupação e entidades compartilhadas em todos os módulos (Admin, Motorista, Passageiro).
+- Mantém 100% dos testes automatizados passando com sucesso.

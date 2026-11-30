@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/vb_status_badge.dart';
-import '../../motorista/models/occupancy.dart';
+import '../../core/domain/entities/occupancy.dart';
 import '../models/live_van.dart';
 import '../utils/formatters.dart';
 
