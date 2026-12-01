@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vanbora_motorista/passageiro/services/demo_passenger_source.dart';
 import 'package:vanbora_motorista/passageiro/services/shared_stream.dart';
 
 void main() {
@@ -51,37 +50,6 @@ void main() {
         [2, 'x'],
       ]);
       await sub.cancel();
-    });
-  });
-
-  group('DemoPassengerSource', () {
-    test('é marcada como demonstração e usa as rotas de teste', () async {
-      final source = DemoPassengerSource();
-      expect(source.isDemo, isTrue);
-      final rotas = await source.watchRoutes().first;
-      expect(rotas.map((r) => r.id), containsAll(['rf09', 'rf10']));
-    });
-
-    test('move as vans em viagem a cada atualização', () async {
-      final source = DemoPassengerSource(tick: const Duration(milliseconds: 10));
-      final snapshots = await source.watchVans().take(3).toList();
-      final primeira = snapshots.first.firstWhere((v) => v.id == 'van12');
-      final ultima = snapshots.last.firstWhere((v) => v.id == 'van12');
-      expect(primeira.emOperacao, isTrue);
-      expect(primeira.motoristaNome, isNotEmpty);
-      expect(ultima.posicao, isNot(primeira.posicao));
-
-      final parada = snapshots.last.firstWhere((v) => v.id == 'van04');
-      expect(parada.emOperacao, isFalse);
-      expect(parada.viagem, isNull);
-    });
-
-    test('o trajeto percorrido cresce durante a viagem', () async {
-      final source = DemoPassengerSource(tick: const Duration(milliseconds: 10));
-      final van = (await source.watchVans().first).firstWhere((v) => v.id == 'van12');
-      final trilhas = await source.watchTripTrail(van.viagem!.id).take(3).toList();
-      expect(trilhas.first, isNotEmpty);
-      expect(trilhas.last.length, greaterThanOrEqualTo(trilhas.first.length));
     });
   });
 }

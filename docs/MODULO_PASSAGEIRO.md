@@ -37,9 +37,6 @@ O cadastro de rotas do admin grava só `codigo`, `origem`, `destino` e `interval
 
 Enquanto o admin não tiver esses campos no formulário, a tela da rota avisa "Trajeto não cadastrado" e mostra só as vans. O modelo de dados não foi alterado. A estimativa de chegada ("próxima van em X min") **não** foi implementada, porque não há ponto de embarque nem horários cadastrados para calculá-la sem inventar valores. No lugar dela, o app mostra a distância até você e a hora da última atualização.
 
-## Modo demonstração (debug)
-Em debug (`ModoTeste.ativo`), o passageiro usa `DemoPassengerSource`, como o admin e o motorista já fazem com seus dados de teste. As vans se movem sobre rotas de exemplo em Recife, e **todas as telas mostram o aviso "Modo demonstração"**. Em release, o app lê o Firestore.
-
 ## Configuração externa necessária
 
 ### 1. Chave do Google Maps (obrigatória para ver o mapa)
