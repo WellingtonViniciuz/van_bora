@@ -16,7 +16,8 @@ import '../widgets/van_info_card.dart';
 /// Detalhes de uma rota: previsão do próximo embarque, trajeto e paradas no mapa
 /// e as vans da rota.
 class RouteDetailsScreen extends StatefulWidget {
-  const RouteDetailsScreen({super.key, required this.services, required this.routeId});
+  const RouteDetailsScreen(
+      {super.key, required this.services, required this.routeId});
 
   final PassageiroServices services;
   final String routeId;
@@ -26,7 +27,8 @@ class RouteDetailsScreen extends StatefulWidget {
 }
 
 class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
-  late final PassengerController _c = PassengerController(services: widget.services)..init();
+  late final PassengerController _c =
+      PassengerController(services: widget.services)..init();
 
   @override
   void dispose() {
@@ -47,7 +49,8 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
               children: [
                 Text(route?.titulo ?? 'Rota'),
                 if (route != null)
-                  Text(route.percurso, style: Theme.of(context).textTheme.bodyMedium),
+                  Text(route.percurso,
+                      style: Theme.of(context).textTheme.bodyMedium),
               ],
             ),
           ),
@@ -58,7 +61,9 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
   }
 
   Widget _body(BuildContext context, PassengerRoute? route) {
-    if (_c.loading) return const PassengerStateView.loading(message: 'Carregando a rota...');
+    if (_c.loading) {
+      return const PassengerStateView.loading(message: 'Carregando a rota...');
+    }
     if (_c.error != null && route == null) {
       return PassengerStateView(
         icon: Icons.cloud_off_rounded,
@@ -82,7 +87,7 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        PassengerBanners(controller: _c, showLocation: false),
+        PassengerBanners(controller: _c),
         ClipRRect(
           borderRadius: BorderRadius.circular(18),
           child: SizedBox(
@@ -90,8 +95,8 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
             child: _RouteMap(
               route: route,
               controller: _c,
-              onVanTap: (van) =>
-                  Navigator.of(context).pushNamed(AppRoutes.passengerVan, arguments: van.id),
+              onVanTap: (van) => Navigator.of(context)
+                  .pushNamed(AppRoutes.passengerVan, arguments: van.id),
             ),
           ),
         ),
@@ -112,13 +117,15 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
         Text('Vans desta rota', style: textTheme.titleMedium),
         const SizedBox(height: 10),
         if (vans.isEmpty)
-          Text('Nenhuma van vinculada a esta rota no momento.', style: textTheme.bodyMedium)
+          Text('Nenhuma van vinculada a esta rota no momento.',
+              style: textTheme.bodyMedium)
         else
           for (final van in vans)
             VanListTile(
               van: van,
               distanceMeters: _c.distanceTo(van),
-              onTap: () => Navigator.of(context).pushNamed(AppRoutes.passengerVan, arguments: van.id),
+              onTap: () => Navigator.of(context)
+                  .pushNamed(AppRoutes.passengerVan, arguments: van.id),
             ),
       ],
     );
@@ -154,7 +161,8 @@ class _NextDepartureCard extends StatelessWidget {
                   color: AppColors.primary,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.access_time_filled_rounded, color: Colors.white, size: 24),
+                child: const Icon(Icons.access_time_filled_rounded,
+                    color: Colors.white, size: 24),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -187,7 +195,8 @@ class _NextDepartureCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.schedule_rounded, color: AppColors.primary, size: 20),
+                const Icon(Icons.schedule_rounded,
+                    color: AppColors.primary, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -205,12 +214,14 @@ class _NextDepartureCard extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.textMuted),
+              const Icon(Icons.info_outline_rounded,
+                  size: 16, color: AppColors.textMuted),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   'Observação: Vans saem a cada $interval min de ${route.origem}.',
-                  style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+                  style:
+                      const TextStyle(fontSize: 13, color: AppColors.textMuted),
                 ),
               ),
             ],
@@ -222,7 +233,8 @@ class _NextDepartureCard extends StatelessWidget {
 }
 
 class _RouteMap extends StatelessWidget {
-  const _RouteMap({required this.route, required this.controller, required this.onVanTap});
+  const _RouteMap(
+      {required this.route, required this.controller, required this.onVanTap});
 
   final PassengerRoute route;
   final PassengerController controller;
@@ -231,7 +243,8 @@ class _RouteMap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!MapsConfig.isAvailable) return const MapUnavailableView(compact: true);
-    final vans = controller.vansDaRota(route.id).where((v) => v.temPosicao).toList();
+    final vans =
+        controller.vansDaRota(route.id).where((v) => v.temPosicao).toList();
     return Stack(
       children: [
         PassengerMap(
@@ -239,6 +252,7 @@ class _RouteMap extends StatelessWidget {
           route: route,
           onVanTap: onVanTap,
           showUserLocation: controller.locationAccess?.isGranted ?? false,
+          userPosition: controller.userPosition,
         ),
         if (!route.temDadosDeMapa)
           Positioned(
@@ -285,13 +299,16 @@ class _StopsList extends StatelessWidget {
                       height: 14,
                       margin: const EdgeInsets.only(top: 3),
                       decoration: BoxDecoration(
-                        color: i == 0 || i == stops.length - 1 ? AppColors.primary : AppColors.surface,
+                        color: i == 0 || i == stops.length - 1
+                            ? AppColors.primary
+                            : AppColors.surface,
                         shape: BoxShape.circle,
                         border: Border.all(color: AppColors.primary, width: 3),
                       ),
                     ),
                     if (i < stops.length - 1)
-                      Container(width: 3, height: 26, color: AppColors.primarySoft),
+                      Container(
+                          width: 3, height: 26, color: AppColors.primarySoft),
                   ],
                 ),
               ),
@@ -301,7 +318,9 @@ class _StopsList extends StatelessWidget {
                   stops[i].nome,
                   style: TextStyle(
                     fontSize: 15,
-                    fontWeight: i == 0 || i == stops.length - 1 ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: i == 0 || i == stops.length - 1
+                        ? FontWeight.w700
+                        : FontWeight.w500,
                     color: AppColors.textPrimary,
                   ),
                 ),

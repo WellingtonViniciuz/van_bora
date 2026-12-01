@@ -13,7 +13,8 @@ import '../widgets/passenger_state_view.dart';
 import '../widgets/van_info_card.dart';
 
 class VanTrackingScreen extends StatefulWidget {
-  const VanTrackingScreen({super.key, required this.services, required this.vanId});
+  const VanTrackingScreen(
+      {super.key, required this.services, required this.vanId});
 
   final PassageiroServices services;
   final String vanId;
@@ -23,7 +24,8 @@ class VanTrackingScreen extends StatefulWidget {
 }
 
 class _VanTrackingScreenState extends State<VanTrackingScreen> {
-  late final PassengerController _c = PassengerController(services: widget.services);
+  late final PassengerController _c =
+      PassengerController(services: widget.services);
   final GlobalKey<PassengerMapState> _mapKey = GlobalKey<PassengerMapState>();
 
   bool _follow = true;
@@ -32,7 +34,7 @@ class _VanTrackingScreenState extends State<VanTrackingScreen> {
   @override
   void initState() {
     super.initState();
-    _c.init();
+    _c.init(askLocation: true);
   }
 
   @override
@@ -58,7 +60,9 @@ class _VanTrackingScreenState extends State<VanTrackingScreen> {
                 IconButton(
                   tooltip: _follow ? 'Seguindo a van' : 'Centralizar',
                   icon: Icon(
-                    _follow ? Icons.gps_fixed_rounded : Icons.gps_not_fixed_rounded,
+                    _follow
+                        ? Icons.gps_fixed_rounded
+                        : Icons.gps_not_fixed_rounded,
                     color: _follow ? AppColors.primary : AppColors.textMuted,
                   ),
                   onPressed: () {
@@ -105,6 +109,7 @@ class _VanTrackingScreenState extends State<VanTrackingScreen> {
             trail: _trail,
             followVanId: _follow ? van.id : null,
             showUserLocation: _c.locationAccess?.isGranted ?? false,
+            userPosition: _c.userPosition,
             padding: const EdgeInsets.only(bottom: 170),
           )
         : const MapUnavailableView();

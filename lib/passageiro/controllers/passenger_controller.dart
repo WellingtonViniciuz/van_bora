@@ -28,6 +28,7 @@ class PassengerController extends ChangeNotifier {
   bool _online = true;
   LocationAccess? _locationAccess;
   LatLng? _userPosition;
+  bool _userPositionIsCurrent = false;
 
   bool get isDemo => services.data.isDemo;
   bool get loading => (_vans == null || _routes == null) && _error == null;
@@ -35,6 +36,7 @@ class PassengerController extends ChangeNotifier {
   bool get isOnline => _online;
   LocationAccess? get locationAccess => _locationAccess;
   LatLng? get userPosition => _userPosition;
+  bool get userPositionIsCurrent => _userPositionIsCurrent;
 
   List<LiveVan> get vans => _vans ?? const [];
   List<PassengerRoute> get routes => _routes ?? const [];
@@ -47,7 +49,8 @@ class PassengerController extends ChangeNotifier {
 
   LiveVan? vanById(String id) => vans.where((v) => v.id == id).firstOrNull;
 
-  PassengerRoute? routeById(String id) => routes.where((r) => r.id == id).firstOrNull;
+  PassengerRoute? routeById(String id) =>
+      routes.where((r) => r.id == id).firstOrNull;
 
   List<LiveVan> vansDaRota(String routeId) =>
       vans.where((v) => v.rota?.id == routeId).toList();
@@ -60,12 +63,13 @@ class PassengerController extends ChangeNotifier {
   double? distanceTo(LiveVan van) {
     final user = _userPosition;
     final pos = van.posicao;
-    if (user == null || pos == null) return null;
+    if (!_userPositionIsCurrent || user == null || pos == null) return null;
     return PassengerLocationService.distanceInMeters(
         user.latitude, user.longitude, pos.latitude, pos.longitude);
   }
 
-  Stream<List<LatLng>> watchTrail(String tripId) => services.data.watchTripTrail(tripId);
+  Stream<List<LatLng>> watchTrail(String tripId) =>
+      services.data.watchTripTrail(tripId);
 
   /// Começa a ouvir os dados. Com [askLocation], pede a permissão de
   /// localização; sem ela, só usa a localização se já estiver liberada.
@@ -122,6 +126,7 @@ class PassengerController extends ChangeNotifier {
     final access = await services.location.requestAccess(ask: ask);
     if (_disposed) return;
     _locationAccess = access;
+    if (!access.isGranted) _userPositionIsCurrent = false;
     _notify();
     if (!access.isGranted) {
       await _positionSub?.cancel();
@@ -140,6 +145,7 @@ class PassengerController extends ChangeNotifier {
     _positionSub ??= services.location.positions().listen(
       (p) {
         _userPosition = LatLng(p.latitude, p.longitude);
+        _userPositionIsCurrent = true;
         _notify();
       },
       onError: (_) {},

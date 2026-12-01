@@ -41,13 +41,15 @@ class VbTextField extends StatelessWidget {
       onSubmitted: onSubmitted,
       style: Theme.of(context).textTheme.bodyLarge,
       decoration: InputDecoration(
-        hintText: hint,
+        labelText: hint,
         hintStyle: const TextStyle(color: AppColors.textMuted),
-        prefixIcon: Icon(icon, color: AppColors.textMuted),
+        prefixIcon:
+            ExcludeSemantics(child: Icon(icon, color: AppColors.textMuted)),
         suffixIcon: suffix,
         filled: true,
         fillColor: AppColors.surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
         border: border(AppColors.border, 1),
         enabledBorder: border(AppColors.border, 1),
         focusedBorder: border(AppColors.primary, 2),

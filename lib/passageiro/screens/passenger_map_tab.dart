@@ -32,11 +32,11 @@ class _PassengerMapTabState extends State<PassengerMapTab> {
     if (pos != null) _mapKey.currentState?.centerOn(pos);
   }
 
-  void _openDetails(LiveVan van) =>
-      Navigator.of(context).pushNamed(AppRoutes.passengerVan, arguments: van.id);
+  void _openDetails(LiveVan van) => Navigator.of(context)
+      .pushNamed(AppRoutes.passengerVan, arguments: van.id);
 
-  void _openTracking(LiveVan van) =>
-      Navigator.of(context).pushNamed(AppRoutes.passengerTracking, arguments: van.id);
+  void _openTracking(LiveVan van) => Navigator.of(context)
+      .pushNamed(AppRoutes.passengerTracking, arguments: van.id);
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +46,9 @@ class _PassengerMapTabState extends State<PassengerMapTab> {
         if (_c.error != null && _c.vans.isEmpty) {
           return SafeArea(
             child: PassengerStateView(
-              icon: _c.isOnline ? Icons.cloud_off_rounded : Icons.wifi_off_rounded,
+              icon: _c.isOnline
+                  ? Icons.cloud_off_rounded
+                  : Icons.wifi_off_rounded,
               title: _c.isOnline ? 'Erro de conexão' : 'Sem internet',
               message: _c.error!,
               actionLabel: 'Tentar novamente',
@@ -54,14 +56,17 @@ class _PassengerMapTabState extends State<PassengerMapTab> {
             ),
           );
         }
-        return MapsConfig.isAvailable ? _buildMapLayout(context) : _buildListLayout(context);
+        return MapsConfig.isAvailable
+            ? _buildMapLayout(context)
+            : _buildListLayout(context);
       },
     );
   }
 
   /// Layout principal: mapa em tela cheia, cabeçalho e cartão por cima.
   Widget _buildMapLayout(BuildContext context) {
-    final selected = _selectedVanId == null ? null : _c.vanById(_selectedVanId!);
+    final selected =
+        _selectedVanId == null ? null : _c.vanById(_selectedVanId!);
     final showMyLocation = _c.locationAccess?.isGranted ?? false;
     return Stack(
       children: [
@@ -73,6 +78,8 @@ class _PassengerMapTabState extends State<PassengerMapTab> {
             onVanTap: _select,
             onMapTap: () => setState(() => _selectedVanId = null),
             showUserLocation: showMyLocation,
+            userPosition: _c.userPosition,
+            centerOnUser: _c.userPositionIsCurrent,
             padding: const EdgeInsets.only(top: 150, bottom: 200),
           ),
         ),
@@ -103,9 +110,10 @@ class _PassengerMapTabState extends State<PassengerMapTab> {
             children: [
               _MapButtons(
                 onFitAll: () => _mapKey.currentState?.fitAll(),
-                onMyLocation: _c.userPosition == null
+                onMyLocation: !_c.userPositionIsCurrent
                     ? null
-                    : () => _mapKey.currentState?.centerOn(_c.userPosition!, zoom: 15),
+                    : () => _mapKey.currentState
+                        ?.centerOn(_c.userPosition!, zoom: 15),
               ),
               const SizedBox(height: 12),
               if (_c.loading)
@@ -150,7 +158,8 @@ class _PassengerMapTabState extends State<PassengerMapTab> {
             const PassengerStateView(
               icon: Icons.airport_shuttle_outlined,
               title: 'Nenhuma van cadastrada',
-              message: 'Quando a empresa cadastrar as vans, elas aparecem aqui.',
+              message:
+                  'Quando a empresa cadastrar as vans, elas aparecem aqui.',
             )
           else
             for (final van in vans)
@@ -201,7 +210,10 @@ class _Header extends StatelessWidget {
                 color: AppColors.primary,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.airport_shuttle_rounded, color: Colors.white, size: 20),
+              child: const ExcludeSemantics(
+                child: Icon(Icons.airport_shuttle_rounded,
+                    color: Colors.white, size: 20),
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -237,10 +249,16 @@ class _MapButtons extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _RoundButton(icon: Icons.zoom_out_map_rounded, tooltip: 'Ver todas as vans', onPressed: onFitAll),
+        _RoundButton(
+            icon: Icons.zoom_out_map_rounded,
+            tooltip: 'Ver todas as vans',
+            onPressed: onFitAll),
         if (onMyLocation != null) ...[
           const SizedBox(height: 10),
-          _RoundButton(icon: Icons.my_location_rounded, tooltip: 'Minha localização', onPressed: onMyLocation!),
+          _RoundButton(
+              icon: Icons.my_location_rounded,
+              tooltip: 'Minha localização',
+              onPressed: onMyLocation!),
         ],
       ],
     );
@@ -248,7 +266,8 @@ class _MapButtons extends StatelessWidget {
 }
 
 class _RoundButton extends StatelessWidget {
-  const _RoundButton({required this.icon, required this.tooltip, required this.onPressed});
+  const _RoundButton(
+      {required this.icon, required this.tooltip, required this.onPressed});
 
   final IconData icon;
   final String tooltip;
@@ -284,7 +303,10 @@ class _LoadingCard extends StatelessWidget {
         padding: EdgeInsets.all(18),
         child: Row(
           children: [
-            SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
+            SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.5)),
             SizedBox(width: 14),
             Text('Carregando as vans...'),
           ],
@@ -312,7 +334,9 @@ class _ActiveVansStrip extends StatelessWidget {
           padding: EdgeInsets.all(18),
           child: Row(
             children: [
-              Icon(Icons.info_outline_rounded, color: AppColors.textMuted),
+              ExcludeSemantics(
+                  child: Icon(Icons.info_outline_rounded,
+                      color: AppColors.textMuted)),
               SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -333,31 +357,41 @@ class _ActiveVansStrip extends StatelessWidget {
         separatorBuilder: (_, i) => const SizedBox(width: 10),
         itemBuilder: (context, i) {
           final van = vans[i];
-          return Material(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
-            elevation: 3,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => onSelect(van),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                child: Row(
-                  children: [
-                    VanAvatar(active: van.emOperacao, size: 40),
-                    const SizedBox(width: 10),
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          return Semantics(
+            button: true,
+            label: '${van.titulo}. ${van.rota?.titulo ?? van.statusTexto}.',
+            hint: 'Centraliza o mapa nesta van.',
+            onTap: () => onSelect(van),
+            child: ExcludeSemantics(
+              child: Material(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                elevation: 3,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => onSelect(van),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 12),
+                    child: Row(
                       children: [
-                        Text(van.titulo, style: Theme.of(context).textTheme.titleMedium),
-                        Text(
-                          van.rota?.titulo ?? van.statusTexto,
-                          style: Theme.of(context).textTheme.bodyMedium,
+                        VanAvatar(active: van.emOperacao, size: 40),
+                        const SizedBox(width: 10),
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(van.titulo,
+                                style: Theme.of(context).textTheme.titleMedium),
+                            Text(
+                              van.rota?.titulo ?? van.statusTexto,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

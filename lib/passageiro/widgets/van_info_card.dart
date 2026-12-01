@@ -36,7 +36,8 @@ class OccupancyBadge extends StatelessWidget {
       Occupancy.metade => (AppColors.warning, AppColors.warningSoft),
       Occupancy.cheia => (AppColors.danger, AppColors.dangerSoft),
     };
-    return VbStatusBadge(label: 'Lotação: ${occupancy.label}', color: color, background: bg);
+    return VbStatusBadge(
+        label: 'Lotação: ${occupancy.label}', color: color, background: bg);
   }
 }
 
@@ -56,10 +57,12 @@ class VanAvatar extends StatelessWidget {
         color: active ? AppColors.primary : AppColors.neutralSoft,
         borderRadius: BorderRadius.circular(size * 0.28),
       ),
-      child: Icon(
-        Icons.airport_shuttle_rounded,
-        color: active ? Colors.white : AppColors.textMuted,
-        size: size * 0.55,
+      child: ExcludeSemantics(
+        child: Icon(
+          Icons.airport_shuttle_rounded,
+          color: active ? Colors.white : AppColors.textMuted,
+          size: size * 0.55,
+        ),
       ),
     );
   }
@@ -87,6 +90,17 @@ class VanInfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final rota = van.rota;
+    final resumo = [
+      van.titulo,
+      rota == null ? 'Sem rota vinculada' : '${rota.titulo}, ${rota.percurso}',
+    ].join('. ');
+    final status = [
+      van.statusTexto,
+      if (van.lotacao != null) 'Lotação ${van.lotacao!.label}',
+      'Localização atualizada ${PassengerFormat.ago(van.posicaoEm)}',
+      if (distanceMeters != null)
+        '${PassengerFormat.distance(distanceMeters!)} de você',
+    ].join('. ');
     return Material(
       color: AppColors.surface,
       elevation: 6,
@@ -104,17 +118,25 @@ class VanInfoCard extends StatelessWidget {
                 VanAvatar(active: van.emOperacao),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(van.titulo, style: textTheme.titleLarge),
-                      Text(
-                        rota == null ? 'Sem rota vinculada' : '${rota.titulo} · ${rota.percurso}',
-                        style: textTheme.bodyMedium,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                  child: Semantics(
+                    container: true,
+                    label: resumo,
+                    child: ExcludeSemantics(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(van.titulo, style: textTheme.titleLarge),
+                          Text(
+                            rota == null
+                                ? 'Sem rota vinculada'
+                                : '${rota.titulo} · ${rota.percurso}',
+                            style: textTheme.bodyMedium,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
                 if (onClose != null)
@@ -128,23 +150,31 @@ class VanInfoCard extends StatelessWidget {
             const SizedBox(height: 10),
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  VanStatusBadge(van: van),
-                  if (van.lotacao != null) OccupancyBadge(occupancy: van.lotacao!),
-                  _InfoChip(
-                    icon: Icons.update_rounded,
-                    text: PassengerFormat.ago(van.posicaoEm),
+              child: Semantics(
+                container: true,
+                label: status,
+                child: ExcludeSemantics(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      VanStatusBadge(van: van),
+                      if (van.lotacao != null)
+                        OccupancyBadge(occupancy: van.lotacao!),
+                      _InfoChip(
+                        icon: Icons.update_rounded,
+                        text: PassengerFormat.ago(van.posicaoEm),
+                      ),
+                      if (distanceMeters != null)
+                        _InfoChip(
+                          icon: Icons.near_me_outlined,
+                          text:
+                              '${PassengerFormat.distance(distanceMeters!)} de você',
+                        ),
+                    ],
                   ),
-                  if (distanceMeters != null)
-                    _InfoChip(
-                      icon: Icons.near_me_outlined,
-                      text: '${PassengerFormat.distance(distanceMeters!)} de você',
-                    ),
-                ],
+                ),
               ),
             ),
             const SizedBox(height: 14),
@@ -159,7 +189,8 @@ class VanInfoCard extends StatelessWidget {
                         minimumSize: const Size.fromHeight(48),
                         foregroundColor: AppColors.primary,
                         side: const BorderSide(color: AppColors.border),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
                       ),
                       child: const Text('Detalhes'),
                     ),
@@ -173,7 +204,8 @@ class VanInfoCard extends StatelessWidget {
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(48),
                         backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
                       ),
                     ),
                   ),
@@ -189,7 +221,8 @@ class VanInfoCard extends StatelessWidget {
 
 /// Linha de van para listas.
 class VanListTile extends StatelessWidget {
-  const VanListTile({super.key, required this.van, required this.onTap, this.distanceMeters});
+  const VanListTile(
+      {super.key, required this.van, required this.onTap, this.distanceMeters});
 
   final LiveVan van;
   final VoidCallback onTap;
@@ -204,37 +237,58 @@ class VanListTile extends StatelessWidget {
       if (van.temPosicao) PassengerFormat.ago(van.posicaoEm),
       if (distanceMeters != null) PassengerFormat.distance(distanceMeters!),
     ].join(' · ');
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
+    final label = [
+      van.titulo,
+      van.statusTexto,
+      if (van.placa.isNotEmpty) 'Placa ${van.placa}',
+      if (van.rota != null) 'Rota ${van.rota!.titulo}',
+      if (van.temPosicao)
+        'Localização atualizada ${PassengerFormat.ago(van.posicaoEm)}',
+      if (distanceMeters != null)
+        '${PassengerFormat.distance(distanceMeters!)} de você',
+    ].join('. ');
+    return Semantics(
+      button: true,
+      label: label,
+      hint: 'Abre os detalhes da van.',
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Material(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Row(
-              children: [
-                VanAvatar(active: van.emOperacao, size: 44),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(van.titulo, style: textTheme.titleMedium),
-                      if (detalhes.isNotEmpty)
-                        Text(detalhes, style: textTheme.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ],
-                  ),
+              onTap: onTap,
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.border),
                 ),
-                const SizedBox(width: 8),
-                VanStatusBadge(van: van),
-              ],
+                child: Row(
+                  children: [
+                    VanAvatar(active: van.emOperacao, size: 44),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(van.titulo, style: textTheme.titleMedium),
+                          if (detalhes.isNotEmpty)
+                            Text(detalhes,
+                                style: textTheme.bodyMedium,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    VanStatusBadge(van: van),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -254,9 +308,11 @@ class _InfoChip extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 16, color: AppColors.textMuted),
+        ExcludeSemantics(
+            child: Icon(icon, size: 16, color: AppColors.textMuted)),
         const SizedBox(width: 4),
-        Text(text, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+        Text(text,
+            style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
       ],
     );
   }

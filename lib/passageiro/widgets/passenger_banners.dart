@@ -7,7 +7,8 @@ import '../services/passenger_location_service.dart';
 /// Faixas de aviso do passageiro: dados simulados, sem internet e
 /// localização indisponível. Mostra só as que se aplicam.
 class PassengerBanners extends StatelessWidget {
-  const PassengerBanners({super.key, required this.controller, this.showLocation = true});
+  const PassengerBanners(
+      {super.key, required this.controller, this.showLocation = true});
 
   final PassengerController controller;
   final bool showLocation;
@@ -21,7 +22,8 @@ class PassengerBanners extends StatelessWidget {
           icon: Icons.science_outlined,
           color: AppColors.warning,
           background: AppColors.warningSoft,
-          text: 'Modo demonstração: vans e posições simuladas, não são dados reais.',
+          text:
+              'Modo demonstração: vans e posições simuladas, não são dados reais.',
         ),
       if (!controller.isOnline)
         const _Banner(
@@ -36,7 +38,8 @@ class PassengerBanners extends StatelessWidget {
           color: AppColors.textMuted,
           background: AppColors.neutralSoft,
           text: access.message,
-          actionLabel: access == LocationAccess.denied ? 'Permitir' : 'Abrir ajustes',
+          actionLabel:
+              access == LocationAccess.denied ? 'Permitir' : 'Abrir ajustes',
           onAction: access == LocationAccess.denied
               ? () => controller.refreshLocation()
               : controller.openLocationSettings,
@@ -46,7 +49,8 @@ class PassengerBanners extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final c in children) Padding(padding: const EdgeInsets.only(bottom: 8), child: c),
+        for (final c in children)
+          Padding(padding: const EdgeInsets.only(bottom: 8), child: c),
       ],
     );
   }
@@ -78,12 +82,13 @@ class _Banner extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
         child: Row(
           children: [
-            Icon(icon, color: color, size: 20),
+            ExcludeSemantics(child: Icon(icon, color: color, size: 20)),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 text,
-                style: const TextStyle(fontSize: 13, color: AppColors.textPrimary, height: 1.3),
+                style: const TextStyle(
+                    fontSize: 13, color: AppColors.textPrimary, height: 1.3),
               ),
             ),
             if (actionLabel != null)

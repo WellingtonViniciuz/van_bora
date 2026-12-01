@@ -40,14 +40,14 @@ Enquanto o admin não tiver esses campos no formulário, a tela da rota avisa "T
 ## Configuração externa necessária
 
 ### 1. Chave do Google Maps (obrigatória para ver o mapa)
-1. No Google Cloud Console, ative **Maps SDK for Android** (e **Maps SDK for iOS**, se for usar iOS) e crie uma chave de API restrita ao pacote `com.vambora.app.vam_bora`.
+1. No Google Cloud Console, ative **Maps SDK for Android** (e **Maps SDK for iOS**, se for usar iOS) e crie uma chave de API restrita ao pacote Android `com.vambora.app.vam_bora` e ao Bundle ID configurado para iOS.
 2. Rode passando a chave. Ela **não fica no código**:
    ```
    flutter run --dart-define=MAPS_API_KEY=SUA_CHAVE
    ```
    O `android/app/build.gradle.kts` lê esse valor e o coloca no `AndroidManifest.xml`.
-3. Sem a chave, o app não trava: mostra "Mapa indisponível" e as mesmas informações em lista.
-4. iOS: além do `--dart-define`, é preciso chamar `GMSServices.provideAPIKey("SUA_CHAVE")` no `ios/Runner/AppDelegate.swift`.
+3. No Android, o Gradle injeta a chave no manifesto. No iOS, passe também a mesma chave no User-Defined Build Setting `MAPS_API_KEY` do target **Runner** (Debug e Release). O `Info.plist` entrega o valor ao `AppDelegate`, que inicializa o SDK do Google Maps.
+4. Sem a chave, o app não trava: mostra "Mapa indisponível" e as mesmas informações em lista. A posição do passageiro é solicitada no início do módulo; com permissão e GPS ativos, o mapa mostra o ponto azul e centraliza nele uma vez. O botão "Minha localização" permite recentralizar depois.
 
 ### 2. Firebase real
 `lib/main.dart` usa opções de teste (`vanbora-local-test`). Para dados reais, rode `flutterfire configure` e troque as opções.

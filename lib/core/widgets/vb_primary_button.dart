@@ -32,20 +32,28 @@ class VbPrimaryButton extends StatelessWidget {
         disabledForegroundColor: Colors.white,
         minimumSize: Size.fromHeight(height),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 0.4),
+        textStyle: const TextStyle(
+            fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 0.4),
       ),
       child: loading
-          ? const SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+          ? Semantics(
+              label: 'Carregando',
+              liveRegion: true,
+              child: const ExcludeSemantics(
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2.5, color: Colors.white),
+                ),
+              ),
             )
           : Row(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 22),
+                  ExcludeSemantics(child: Icon(icon, size: 22)),
                   const SizedBox(width: 10),
                 ],
                 Text(label),

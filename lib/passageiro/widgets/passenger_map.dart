@@ -21,6 +21,8 @@ class PassengerMap extends StatefulWidget {
     this.onVanTap,
     this.onMapTap,
     this.showUserLocation = false,
+    this.userPosition,
+    this.centerOnUser = false,
     this.route,
     this.trail = const [],
     this.followVanId,
@@ -33,6 +35,8 @@ class PassengerMap extends StatefulWidget {
   final ValueChanged<LiveVan>? onVanTap;
   final VoidCallback? onMapTap;
   final bool showUserLocation;
+  final LatLng? userPosition;
+  final bool centerOnUser;
   final PassengerRoute? route;
   final List<LatLng> trail;
 
@@ -49,6 +53,7 @@ class PassengerMapState extends State<PassengerMap> {
   final _controller = Completer<GoogleMapController>();
   Map<PassengerMarkerKind, BitmapDescriptor>? _icons;
   bool _fitted = false;
+  bool _centeredOnUser = false;
 
   @override
   void didChangeDependencies() {
@@ -68,9 +73,27 @@ class PassengerMapState extends State<PassengerMap> {
     if (follow != null) {
       final van = widget.vans.where((v) => v.id == follow).firstOrNull;
       final old = oldWidget.vans.where((v) => v.id == follow).firstOrNull;
-      if (van?.posicao != null && van!.posicao != old?.posicao) centerOn(van.posicao!);
+      if (van?.posicao != null && van!.posicao != old?.posicao) {
+        centerOn(van.posicao!);
+      }
+    } else {
+      _centerOnUserIfNeeded();
     }
     if (!_fitted) _fitInitial();
+  }
+
+  void _centerOnUserIfNeeded() {
+    final position = widget.userPosition;
+    if (!widget.centerOnUser ||
+        widget.followVanId != null ||
+        _centeredOnUser ||
+        position == null ||
+        !_controller.isCompleted) {
+      return;
+    }
+    _centeredOnUser = true;
+    _fitted = true;
+    centerOn(position, zoom: 15);
   }
 
   /// Centraliza o mapa em [target].
@@ -78,7 +101,9 @@ class PassengerMapState extends State<PassengerMap> {
     if (!_controller.isCompleted) return;
     final c = await _controller.future;
     await c.animateCamera(
-      zoom == null ? CameraUpdate.newLatLng(target) : CameraUpdate.newLatLngZoom(target, zoom),
+      zoom == null
+          ? CameraUpdate.newLatLng(target)
+          : CameraUpdate.newLatLngZoom(target, zoom),
     );
   }
 
@@ -123,7 +148,8 @@ class PassengerMapState extends State<PassengerMap> {
       if (p.longitude < minLng) minLng = p.longitude;
       if (p.longitude > maxLng) maxLng = p.longitude;
     }
-    return LatLngBounds(southwest: LatLng(minLat, minLng), northeast: LatLng(maxLat, maxLng));
+    return LatLngBounds(
+        southwest: LatLng(minLat, minLng), northeast: LatLng(maxLat, maxLng));
   }
 
   Set<Marker> _markers() {
@@ -141,7 +167,8 @@ class PassengerMapState extends State<PassengerMap> {
       markers.add(Marker(
         markerId: MarkerId('van_${van.id}'),
         position: pos,
-        icon: icons?[kind] ?? BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueCyan),
+        icon: icons?[kind] ??
+            BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueCyan),
         anchor: const Offset(0.5, 0.5),
         zIndexInt: selected ? 3 : (van.emOperacao ? 2 : 1),
         infoWindow: InfoWindow(title: van.titulo, snippet: van.statusTexto),
@@ -155,9 +182,11 @@ class PassengerMapState extends State<PassengerMap> {
         markers.add(Marker(
           markerId: MarkerId('stop_${route.id}_$i'),
           position: stop.posicao,
-          icon: icons?[PassengerMarkerKind.stop] ?? BitmapDescriptor.defaultMarker,
+          icon: icons?[PassengerMarkerKind.stop] ??
+              BitmapDescriptor.defaultMarker,
           anchor: const Offset(0.5, 0.5),
-          infoWindow: InfoWindow(title: stop.nome, snippet: 'Parada · ${route.titulo}'),
+          infoWindow:
+              InfoWindow(title: stop.nome, snippet: 'Parada · ${route.titulo}'),
         ));
       }
     }
@@ -191,24 +220,35 @@ class PassengerMapState extends State<PassengerMap> {
     if (!MapsConfig.isAvailable) {
       return widget.fallback ?? const MapUnavailableView();
     }
-    return GoogleMap(
-      initialCameraPosition: const CameraPosition(
-        target: MapsConfig.initialTarget,
-        zoom: MapsConfig.initialZoom,
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: widget.showUserLocation
+          ? 'Mapa interativo das vans. O ponto azul mostra sua localização.'
+          : 'Mapa interativo das vans.',
+      child: GoogleMap(
+        initialCameraPosition: const CameraPosition(
+          target: MapsConfig.initialTarget,
+          zoom: MapsConfig.initialZoom,
+        ),
+        onMapCreated: (c) {
+          if (!_controller.isCompleted) _controller.complete(c);
+          if (widget.centerOnUser && widget.userPosition != null) {
+            _centerOnUserIfNeeded();
+          } else {
+            _fitInitial();
+          }
+        },
+        markers: _markers(),
+        polylines: _polylines(),
+        myLocationEnabled: widget.showUserLocation,
+        myLocationButtonEnabled: false,
+        zoomControlsEnabled: false,
+        mapToolbarEnabled: false,
+        compassEnabled: true,
+        padding: widget.padding,
+        onTap: widget.onMapTap == null ? null : (_) => widget.onMapTap!(),
       ),
-      onMapCreated: (c) {
-        if (!_controller.isCompleted) _controller.complete(c);
-        _fitInitial();
-      },
-      markers: _markers(),
-      polylines: _polylines(),
-      myLocationEnabled: widget.showUserLocation,
-      myLocationButtonEnabled: false,
-      zoomControlsEnabled: false,
-      mapToolbarEnabled: false,
-      compassEnabled: true,
-      padding: widget.padding,
-      onTap: widget.onMapTap == null ? null : (_) => widget.onMapTap!(),
     );
   }
 }
@@ -229,9 +269,13 @@ class MapUnavailableView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.map_outlined, size: compact ? 32 : 48, color: AppColors.textMuted),
+          ExcludeSemantics(
+            child: Icon(Icons.map_outlined,
+                size: compact ? 32 : 48, color: AppColors.textMuted),
+          ),
           const SizedBox(height: 8),
-          Text('Mapa indisponível', style: textTheme.titleMedium, textAlign: TextAlign.center),
+          Text('Mapa indisponível',
+              style: textTheme.titleMedium, textAlign: TextAlign.center),
           const SizedBox(height: 4),
           Text(
             'A chave do Google Maps não foi configurada neste aparelho. '
