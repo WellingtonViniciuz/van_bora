@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../admin/infra/models/driver_model.dart';
 import '../models/driver_assignment.dart';
@@ -27,6 +28,29 @@ class MotoristaRemoteService {
         .orderBy('ordem')
         .snapshots()
         .map((snap) => snap.docs.map((d) => QueueEntry.fromMap(d.id, d.data())).toList());
+  }
+
+  /// Insere automaticamente o motorista na fila da rota caso ainda não esteja.
+  Future<void> joinQueue(DriverAssignment assignment) async {
+    try {
+      final ref = _db
+          .collection(FirestorePaths.filas)
+          .doc(assignment.rotaId)
+          .collection(FirestorePaths.entradas);
+
+      final snap = await ref.get();
+      if (snap.docs.any((d) => d.id == assignment.motoristaId)) return;
+
+      final ordem = snap.docs.length + 1;
+      await ref.doc(assignment.motoristaId).set({
+        'vanNome': assignment.vanNome,
+        'motoristaNome': assignment.nome,
+        'status': 'aguardando',
+        'ordem': ordem,
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('Erro ao entrar na fila automaticamente: $e');
+    }
   }
 
   Future<void> send(PendingEvent event) {

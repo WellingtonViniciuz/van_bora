@@ -10,7 +10,7 @@ class MotoristaQueueController extends ChangeNotifier {
   MotoristaQueueController({
     required this.assignment,
     required MotoristaRemoteService remote,
-  }) : _remote = remote {
+  })  : _remote = remote {
     _subscription = _remote.watchQueue(assignment.rotaId).listen(_onEntries, onError: _onError);
   }
 
@@ -27,8 +27,13 @@ class MotoristaQueueController extends ChangeNotifier {
   String? get error => _error;
   bool get isFirst => _position?.position == 1;
 
-  void _onEntries(List<QueueEntry> entries) {
+  void _onEntries(List<QueueEntry> entries) async {
     _position = QueuePosition.find(entries, assignment.motoristaId);
+    if (_position == null && !_loaded) {
+      // Auto-insere o motorista na fila caso ainda não esteja cadastrado na collection
+      await _remote.joinQueue(assignment);
+      return;
+    }
     _loaded = true;
     _error = null;
     notifyListeners();

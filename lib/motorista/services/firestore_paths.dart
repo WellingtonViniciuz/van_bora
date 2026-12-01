@@ -7,4 +7,5 @@ class FirestorePaths {
   static const entradas = 'entradas';
   static const viagens = 'viagens';
   static const pontos = 'pontos';
+  static const admins = 'admins';
 }
