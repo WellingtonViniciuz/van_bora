@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'firestore_paths.dart';
-import 'modo_teste.dart';
 
 class AuthService {
   AuthService({FirebaseAuth? auth, FirebaseFirestore? firestore})
@@ -18,9 +17,6 @@ class AuthService {
   String? get currentUid => _auth.currentUser?.uid;
 
   Future<String> signIn({required String usuario, required String senha}) async {
-    if (ModoTeste.credenciaisValidas(usuario, senha)) {
-      return ModoTeste.uid;
-    }
     final login = usuario.trim().toLowerCase();
     final pass = senha.trim();
 

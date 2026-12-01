@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "271678174596",
+    "project_id": "vanbora-63e0d",
+    "storage_bucket": "vanbora-63e0d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:271678174596:android:04cfe32aba864a67d359d1",
+        "android_client_info": {
+          "package_name": "com.vambora.app.vam_bora"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB71ELJwC0bFKV5-DNqIfjdcHfPYunuxuY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,12 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
 
-import '../../admin/infra/models/driver_model.dart' as dm;
+import '../../admin/infra/models/driver_model.dart';
 import '../models/driver_assignment.dart';
 import '../models/pending_event.dart';
 import '../models/queue_entry.dart';
 import 'firestore_paths.dart';
-import 'modo_teste.dart';
 
 class MotoristaRemoteService {
   MotoristaRemoteService({FirebaseFirestore? firestore})
@@ -15,15 +13,13 @@ class MotoristaRemoteService {
   final FirebaseFirestore _db;
 
   Future<DriverAssignment?> fetchAssignment(String motoristaId) async {
-    if (ModoTeste.ativo && motoristaId == ModoTeste.uid) return ModoTeste.assignment;
     final doc = await _db.collection(FirestorePaths.motoristas).doc(motoristaId).get();
     final data = doc.data();
     if (data == null) return null;
-    return dm.DriverModel.fromMap(doc.id, data);
+    return DriverModel.fromMap(doc.id, data);
   }
 
   Stream<List<QueueEntry>> watchQueue(String rotaId) {
-    if (ModoTeste.ativo) return Stream.value(ModoTeste.fila);
     return _db
         .collection(FirestorePaths.filas)
         .doc(rotaId)
@@ -34,10 +30,6 @@ class MotoristaRemoteService {
   }
 
   Future<void> send(PendingEvent event) {
-    if (ModoTeste.ativo) {
-      debugPrint('[TESTE] evento simulado: ${event.type.name} ${event.data}');
-      return Future.value();
-    }
     return switch (event.type) {
       EventType.iniciarRota => _iniciarRota(event),
       EventType.encerrarRota => _encerrarRota(event),

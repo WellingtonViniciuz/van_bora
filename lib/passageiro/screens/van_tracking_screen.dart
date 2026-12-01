@@ -5,9 +5,7 @@ import '../../app/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../controllers/passenger_controller.dart';
 import '../models/live_van.dart';
-import '../models/passenger_route.dart';
 import '../services/maps_config.dart';
-import '../services/passenger_location_service.dart';
 import '../services/passageiro_services.dart';
 import '../widgets/passenger_banners.dart';
 import '../widgets/passenger_map.dart';
@@ -103,7 +101,7 @@ class _VanTrackingScreenState extends State<VanTrackingScreen> {
             key: _mapKey,
             vans: [van],
             selectedVanId: van.id,
-            route: van.rota as PassengerRoute?,
+            route: van.rota,
             trail: _trail,
             followVanId: _follow ? van.id : null,
             showUserLocation: _c.locationAccess?.isGranted ?? false,
