@@ -6,6 +6,7 @@ import '../../core/widgets/vb_confirm_dialog.dart';
 import '../../core/widgets/vb_primary_button.dart';
 import '../controllers/motorista_queue_controller.dart';
 import '../models/driver_assignment.dart';
+import '../models/motorista_operation_args.dart';
 import '../services/motorista_services.dart';
 import '../widgets/ahead_vehicle_tile.dart';
 import '../widgets/queue_position_card.dart';
@@ -46,8 +47,14 @@ class _MotoristaQueueScreenState extends State<MotoristaQueueScreen> {
     Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.welcome, (route) => false);
   }
 
-  void _goToPanel() {
-    Navigator.of(context).pushNamed(AppRoutes.operation, arguments: widget.assignment);
+  void _goToPanel({String? activeTripId}) {
+    Navigator.of(context).pushNamed(
+      AppRoutes.operation,
+      arguments: MotoristaOperationArgs(
+        assignment: widget.assignment,
+        activeTripId: activeTripId,
+      ),
+    );
   }
 
   @override
@@ -76,6 +83,35 @@ class _MotoristaQueueScreenState extends State<MotoristaQueueScreen> {
   Widget _buildBody(BuildContext context) {
     final c = _controller;
     if (!c.loaded) return const Center(child: CircularProgressIndicator());
+    if (c.hasActiveTrip) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.directions_bus_rounded, size: 56, color: AppColors.primary),
+              const SizedBox(height: 16),
+              Text('Rota em andamento', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text(
+                c.error ?? 'Sua rota continua ativa. Retome o painel para encerrá-la.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              if (c.canResumeTrip) ...[
+                const SizedBox(height: 24),
+                VbPrimaryButton(
+                  label: 'Retomar rota',
+                  icon: Icons.arrow_forward_rounded,
+                  onPressed: () => _goToPanel(activeTripId: c.activeTripId),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
     if (c.error != null) {
       return _EmptyState(
         icon: Icons.wifi_off_rounded,
@@ -115,7 +151,7 @@ class _MotoristaQueueScreenState extends State<MotoristaQueueScreen> {
             child: VbPrimaryButton(
               label: 'Ir para o painel',
               icon: Icons.arrow_forward_rounded,
-              onPressed: _goToPanel,
+              onPressed: () => _goToPanel(),
             ),
           ),
       ],

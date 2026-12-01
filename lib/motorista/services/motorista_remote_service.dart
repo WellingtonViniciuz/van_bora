@@ -53,6 +53,20 @@ class MotoristaRemoteService {
     }
   }
 
+  Future<String?> findActiveTripId(DriverAssignment assignment) async {
+    final snapshot = await _db
+        .collection(FirestorePaths.viagens)
+        .where('motoristaId', isEqualTo: assignment.motoristaId)
+        .get();
+    for (final doc in snapshot.docs) {
+      final data = doc.data();
+      if (data['status'] == 'ativa' && data['rotaId'] == assignment.rotaId) {
+        return doc.id;
+      }
+    }
+    return null;
+  }
+
   Future<void> send(PendingEvent event) {
     return switch (event.type) {
       EventType.iniciarRota => _iniciarRota(event),
@@ -90,7 +104,7 @@ class MotoristaRemoteService {
       )
       ..set(
         _entrada(d['rotaId'] as String, d['motoristaId'] as String),
-        {'status': 'em_rota'},
+        {'status': 'em_rota', 'tripId': d['tripId']},
         SetOptions(merge: true),
       )
       ..set(_van(d['vanId'] as String), {'status': 'em_rota'}, SetOptions(merge: true));
@@ -107,7 +121,7 @@ class MotoristaRemoteService {
       )
       ..set(
         _entrada(d['rotaId'] as String, d['motoristaId'] as String),
-        {'status': 'concluida'},
+        {'status': 'concluida', 'tripId': FieldValue.delete()},
         SetOptions(merge: true),
       )
       ..set(_van(d['vanId'] as String), {'status': 'disponivel'}, SetOptions(merge: true));

@@ -9,10 +9,15 @@ import '../models/pending_event.dart';
 import '../services/motorista_services.dart';
 
 class MotoristaOperationController extends ChangeNotifier {
-  MotoristaOperationController({required this.assignment, required this.services});
+  MotoristaOperationController({
+    required this.assignment,
+    required this.services,
+    this.activeTripId,
+  });
 
   final DriverAssignment assignment;
   final MotoristaServices services;
+  final String? activeTripId;
 
   StreamSubscription<bool>? _connectionSubscription;
   StreamSubscription<Position>? _gpsSubscription;
@@ -35,6 +40,19 @@ class MotoristaOperationController extends ChangeNotifier {
       _online = online;
       _notify();
     });
+    if (activeTripId != null && activeTripId!.isNotEmpty) {
+      _tripId = activeTripId;
+      try {
+        final allowed = await services.location.ensurePermission();
+        if (allowed) {
+          _listenToLocation();
+        } else {
+          _message = 'A rota continua ativa. Ative o GPS para voltar a enviar localização.';
+        }
+      } catch (e) {
+        _message = 'Não foi possível reativar a localização: $e';
+      }
+    }
     _notify();
   }
 
@@ -57,13 +75,7 @@ class MotoristaOperationController extends ChangeNotifier {
       _message = null;
       _tripId = '${assignment.vanId}_${DateTime.now().millisecondsSinceEpoch}';
       await _record(EventType.iniciarRota, _baseData());
-      _gpsSubscription = services.location.positions().listen(
-        _onPosition,
-        onError: (_) {
-          _message = 'Sem sinal de GPS. Verifique a localização do aparelho.';
-          _notify();
-        },
-      );
+      _listenToLocation();
     } catch (e) {
       _message = 'Erro ao iniciar rota: $e';
     } finally {
@@ -95,6 +107,16 @@ class MotoristaOperationController extends ChangeNotifier {
       EventType.localizacao,
       {..._baseData(), 'lat': position.latitude, 'lng': position.longitude},
       at: position.timestamp,
+    );
+  }
+
+  void _listenToLocation() {
+    _gpsSubscription = services.location.positions().listen(
+      _onPosition,
+      onError: (_) {
+        _message = 'Sem sinal de GPS. Verifique a localização do aparelho.';
+        _notify();
+      },
     );
   }
 

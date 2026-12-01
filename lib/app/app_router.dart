@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../admin/screens/admin_dashboard_screen.dart';
 import '../admin/screens/admin_login_screen.dart';
 import '../motorista/models/driver_assignment.dart';
+import '../motorista/models/motorista_operation_args.dart';
 import '../motorista/screens/motorista_login_screen.dart';
 import '../motorista/screens/motorista_operation_screen.dart';
 import '../motorista/screens/motorista_queue_screen.dart';
@@ -33,8 +34,11 @@ class AppRouter {
       AppRoutes.login => MotoristaLoginScreen(services: services),
       AppRoutes.queue =>
         MotoristaQueueScreen(services: services, assignment: args as DriverAssignment),
-      AppRoutes.operation =>
-        MotoristaOperationScreen(services: services, assignment: args as DriverAssignment),
+      AppRoutes.operation => MotoristaOperationScreen(
+          services: services,
+          assignment: (args as MotoristaOperationArgs).assignment,
+          activeTripId: args.activeTripId,
+        ),
       AppRoutes.adminLogin => const AdminLoginScreen(),
       AppRoutes.adminDashboard => const AdminDashboardScreen(),
       AppRoutes.passengerHome => PassengerHomeScreen(services: _passageiroServices(services)),

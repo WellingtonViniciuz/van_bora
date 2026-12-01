@@ -13,10 +13,16 @@ import '../widgets/trip_start_button.dart';
 import '../widgets/van_summary_card.dart';
 
 class MotoristaOperationScreen extends StatefulWidget {
-  const MotoristaOperationScreen({super.key, required this.services, required this.assignment});
+  const MotoristaOperationScreen({
+    super.key,
+    required this.services,
+    required this.assignment,
+    this.activeTripId,
+  });
 
   final MotoristaServices services;
   final DriverAssignment assignment;
+  final String? activeTripId;
 
   @override
   State<MotoristaOperationScreen> createState() => _MotoristaOperationScreenState();
@@ -26,6 +32,7 @@ class _MotoristaOperationScreenState extends State<MotoristaOperationScreen> {
   late final MotoristaOperationController _controller = MotoristaOperationController(
     assignment: widget.assignment,
     services: widget.services,
+    activeTripId: widget.activeTripId,
   );
 
   @override
@@ -63,9 +70,26 @@ class _MotoristaOperationScreenState extends State<MotoristaOperationScreen> {
             duration: const Duration(milliseconds: 300),
             child: online
                 ? _buildPanel()
-                : OfflineModeView(
+                : Column(
                     key: const ValueKey('offline'),
-                    pendingCount: widget.services.store.pendingCount,
+                    children: [
+                      Expanded(
+                        child: OfflineModeView(
+                          pendingCount: widget.services.store.pendingCount,
+                        ),
+                      ),
+                      if (_controller.isTripActive)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                          child: VbPrimaryButton(
+                            label: 'ENCERRAR ROTA',
+                            icon: Icons.stop_rounded,
+                            danger: true,
+                            height: 64,
+                            onPressed: _controller.isBusy ? null : _confirmEnd,
+                          ),
+                        ),
+                    ],
                   ),
           ),
         );

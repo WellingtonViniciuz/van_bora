@@ -5,6 +5,7 @@ class QueueEntry {
     required this.motoristaNome,
     required this.status,
     required this.ordem,
+    this.tripId,
   });
 
   factory QueueEntry.fromMap(String id, Map<String, dynamic> map) {
@@ -14,6 +15,7 @@ class QueueEntry {
       motoristaNome: map['motoristaNome'] as String? ?? '',
       status: map['status'] as String? ?? 'aguardando',
       ordem: (map['ordem'] as num?)?.toInt() ?? 0,
+      tripId: map['tripId'] as String?,
     );
   }
 
@@ -22,8 +24,10 @@ class QueueEntry {
   final String motoristaNome;
   final String status;
   final int ordem;
+  final String? tripId;
 
   bool get aguardando => status == 'aguardando';
+  bool get emRota => status == 'em_rota';
 }
 
 class QueuePosition {
