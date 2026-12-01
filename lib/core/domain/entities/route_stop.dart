@@ -2,16 +2,17 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 class RouteStop {
-  const RouteStop({required this.nome, required this.posicao});
+  const RouteStop({required this.nome, this.posicao});
 
   final String nome;
-  final LatLng posicao;
+  final LatLng? posicao;
 
   static RouteStop? tryParse(Object? raw) {
     if (raw is! Map) return null;
+    final nome = raw['nome'] as String?;
+    if (nome == null || nome.trim().isEmpty) return null;
     final posicao = parseLatLng(raw['local']) ?? parseLatLng(raw);
-    if (posicao == null) return null;
-    return RouteStop(nome: raw['nome'] as String? ?? 'Parada', posicao: posicao);
+    return RouteStop(nome: nome, posicao: posicao);
   }
 }
 

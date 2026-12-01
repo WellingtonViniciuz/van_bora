@@ -10,8 +10,10 @@ class MotoristaQueueController extends ChangeNotifier {
   MotoristaQueueController({
     required this.assignment,
     required MotoristaRemoteService remote,
-  })  : _remote = remote {
-    _subscription = _remote.watchQueue(assignment.rotaId).listen(_onEntries, onError: _onError);
+  }) : _remote = remote {
+    _subscription = _remote
+        .watchQueue(assignment.rotaId)
+        .listen(_onEntries, onError: _onError);
   }
 
   final DriverAssignment assignment;
@@ -24,6 +26,7 @@ class MotoristaQueueController extends ChangeNotifier {
   bool _hasActiveTrip = false;
   String? _error;
   bool _disposed = false;
+  bool _joiningQueue = false;
 
   bool get loaded => _loaded;
   QueuePosition? get position => _position;
@@ -34,10 +37,14 @@ class MotoristaQueueController extends ChangeNotifier {
   bool get isFirst => _position?.position == 1;
 
   void _onEntries(List<QueueEntry> entries) async {
+    QueueEntry? driverEntry;
     QueueEntry? activeEntry;
     for (final entry in entries) {
-      if (entry.motoristaId == assignment.motoristaId && entry.emRota) {
-        activeEntry = entry;
+      if (entry.motoristaId == assignment.motoristaId) {
+        driverEntry = entry;
+        if (entry.emRota) {
+          activeEntry = entry;
+        }
         break;
       }
     }
@@ -54,13 +61,15 @@ class MotoristaQueueController extends ChangeNotifier {
           if (!_disposed && _hasActiveTrip && _activeTripId == null) {
             _activeTripId = tripId;
             if (tripId == null) {
-              _error = 'Não foi possível localizar o identificador da rota em andamento.';
+              _error =
+                  'Não foi possível localizar o identificador da rota em andamento.';
             }
             notifyListeners();
           }
         } catch (_) {
           if (!_disposed) {
-            _error = 'Não foi possível recuperar a rota em andamento. Verifique a conexão.';
+            _error =
+                'Não foi possível recuperar a rota em andamento. Verifique a conexão.';
             notifyListeners();
           }
         }
@@ -71,13 +80,29 @@ class MotoristaQueueController extends ChangeNotifier {
     _activeTripId = null;
     _hasActiveTrip = false;
     _position = QueuePosition.find(entries, assignment.motoristaId);
-    if (_position == null && !_loaded) {
-      // Auto-insere o motorista na fila caso ainda não esteja cadastrado na collection
-      await _remote.joinQueue(assignment);
-    }
+    final shouldJoinQueue =
+        (_position == null && driverEntry == null && !_loaded) ||
+            driverEntry?.rotaConcluida == true;
     _loaded = true;
     _error = null;
     notifyListeners();
+    if (shouldJoinQueue) await _joinQueue();
+  }
+
+  Future<void> _joinQueue() async {
+    if (_joiningQueue || _disposed) return;
+    _joiningQueue = true;
+    try {
+      await _remote.joinQueue(assignment);
+    } catch (_) {
+      if (!_disposed) {
+        _error =
+            'Não foi possível entrar novamente na fila. Verifique a conexão.';
+        notifyListeners();
+      }
+    } finally {
+      _joiningQueue = false;
+    }
   }
 
   void _onError(Object error) {

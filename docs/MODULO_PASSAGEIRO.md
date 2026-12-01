@@ -21,12 +21,12 @@ O passageiro **só lê** o que os outros módulos já gravam:
 | `motoristas` | Admin | Nome do motorista e vínculo van → rota |
 | `viagens` (status `ativa`) | Motorista (`iniciarRota`/`encerrarRota`) | Viagem em andamento e horário de início |
 | `viagens/{id}/pontos` | Motorista (a cada leitura do GPS) | Linha do trajeto já percorrido |
-| `rotas` | Admin | Código, origem, destino, intervalo |
+| `rotas` | Admin | Código, origem, destino, intervalo e nomes das paradas |
 
 O acompanhamento usa os `snapshots()` do Firestore (Streams). Não existe uma segunda forma de transmitir a localização: o passageiro lê a mesma posição que `MotoristaRemoteService._localizacao` grava.
 
 ### Limitação: trajeto e paradas das rotas
-O cadastro de rotas do admin grava só `codigo`, `origem`, `destino` e `intervaloMinutos`. O passageiro já lê dois campos **opcionais** no documento da rota. Se eles existirem, o trajeto e as paradas aparecem no mapa:
+O cadastro de rotas permite salvar as paradas pelo nome, sem exigir coordenadas. Elas aparecem na lista de paradas para o passageiro. Para desenhar uma parada no mapa ainda são necessárias coordenadas, que podem ser mantidas em documentos existentes:
 
 ```json
 {
@@ -35,7 +35,7 @@ O cadastro de rotas do admin grava só `codigo`, `origem`, `destino` e `interval
 }
 ```
 
-Enquanto o admin não tiver esses campos no formulário, a tela da rota avisa "Trajeto não cadastrado" e mostra só as vans. O modelo de dados não foi alterado. A estimativa de chegada ("próxima van em X min") **não** foi implementada, porque não há ponto de embarque nem horários cadastrados para calculá-la sem inventar valores. No lugar dela, o app mostra a distância até você e a hora da última atualização.
+Sem coordenadas ou trajeto, o mapa mostra só as vans, enquanto os nomes das paradas continuam visíveis na lista. A estimativa de chegada ("próxima van em X min") **não** foi implementada, porque não há ponto de embarque nem horários cadastrados para calculá-la sem inventar valores. No lugar dela, o app mostra a distância até você e a hora da última atualização.
 
 ## Configuração externa necessária
 

@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
 
 import '../../admin/infra/models/driver_model.dart';
 import '../models/driver_assignment.dart';
@@ -14,7 +13,8 @@ class MotoristaRemoteService {
   final FirebaseFirestore _db;
 
   Future<DriverAssignment?> fetchAssignment(String motoristaId) async {
-    final doc = await _db.collection(FirestorePaths.motoristas).doc(motoristaId).get();
+    final doc =
+        await _db.collection(FirestorePaths.motoristas).doc(motoristaId).get();
     final data = doc.data();
     if (data == null) return null;
     return DriverModel.fromMap(doc.id, data);
@@ -27,30 +27,34 @@ class MotoristaRemoteService {
         .collection(FirestorePaths.entradas)
         .orderBy('ordem')
         .snapshots()
-        .map((snap) => snap.docs.map((d) => QueueEntry.fromMap(d.id, d.data())).toList());
+        .map((snap) =>
+            snap.docs.map((d) => QueueEntry.fromMap(d.id, d.data())).toList());
   }
 
-  /// Insere automaticamente o motorista na fila da rota caso ainda não esteja.
+  /// Insere o motorista na fila ou o coloca novamente no final após concluir a rota.
   Future<void> joinQueue(DriverAssignment assignment) async {
-    try {
-      final ref = _db
-          .collection(FirestorePaths.filas)
-          .doc(assignment.rotaId)
-          .collection(FirestorePaths.entradas);
+    final ref = _db
+        .collection(FirestorePaths.filas)
+        .doc(assignment.rotaId)
+        .collection(FirestorePaths.entradas);
 
-      final snap = await ref.get();
-      if (snap.docs.any((d) => d.id == assignment.motoristaId)) return;
+    final snap = await ref.get();
+    final ownEntry =
+        snap.docs.where((d) => d.id == assignment.motoristaId).firstOrNull;
+    if (ownEntry != null && ownEntry.data()['status'] != 'concluida') return;
 
-      final ordem = snap.docs.length + 1;
-      await ref.doc(assignment.motoristaId).set({
-        'vanNome': assignment.vanNome,
-        'motoristaNome': assignment.nome,
-        'status': 'aguardando',
-        'ordem': ordem,
-      }, SetOptions(merge: true));
-    } catch (e) {
-      debugPrint('Erro ao entrar na fila automaticamente: $e');
-    }
+    final ordem = snap.docs.fold<int>(0, (max, doc) {
+          final current = (doc.data()['ordem'] as num?)?.toInt() ?? 0;
+          return current > max ? current : max;
+        }) +
+        1;
+    await ref.doc(assignment.motoristaId).set({
+      'vanNome': assignment.vanNome,
+      'motoristaNome': assignment.nome,
+      'status': 'aguardando',
+      'ordem': ordem,
+      'tripId': FieldValue.delete(),
+    }, SetOptions(merge: true));
   }
 
   Future<String?> findActiveTripId(DriverAssignment assignment) async {
@@ -82,11 +86,13 @@ class MotoristaRemoteService {
   DocumentReference<Map<String, dynamic>> _van(String vanId) =>
       _db.collection(FirestorePaths.vans).doc(vanId);
 
-  DocumentReference<Map<String, dynamic>> _entrada(String rotaId, String motoristaId) => _db
-      .collection(FirestorePaths.filas)
-      .doc(rotaId)
-      .collection(FirestorePaths.entradas)
-      .doc(motoristaId);
+  DocumentReference<Map<String, dynamic>> _entrada(
+          String rotaId, String motoristaId) =>
+      _db
+          .collection(FirestorePaths.filas)
+          .doc(rotaId)
+          .collection(FirestorePaths.entradas)
+          .doc(motoristaId);
 
   Future<void> _iniciarRota(PendingEvent e) {
     final d = e.data;
@@ -107,7 +113,8 @@ class MotoristaRemoteService {
         {'status': 'em_rota', 'tripId': d['tripId']},
         SetOptions(merge: true),
       )
-      ..set(_van(d['vanId'] as String), {'status': 'em_rota'}, SetOptions(merge: true));
+      ..set(_van(d['vanId'] as String), {'status': 'em_rota'},
+          SetOptions(merge: true));
     return batch.commit();
   }
 
@@ -124,7 +131,8 @@ class MotoristaRemoteService {
         {'status': 'concluida', 'tripId': FieldValue.delete()},
         SetOptions(merge: true),
       )
-      ..set(_van(d['vanId'] as String), {'status': 'disponivel'}, SetOptions(merge: true));
+      ..set(_van(d['vanId'] as String), {'status': 'disponivel'},
+          SetOptions(merge: true));
     return batch.commit();
   }
 
@@ -133,7 +141,8 @@ class MotoristaRemoteService {
     final tripId = d['tripId'] as String?;
     final batch = _db.batch();
     if (tripId != null && tripId.isNotEmpty) {
-      batch.set(_viagem(tripId), {'lotacao': d['lotacao']}, SetOptions(merge: true));
+      batch.set(
+          _viagem(tripId), {'lotacao': d['lotacao']}, SetOptions(merge: true));
     }
     batch.set(
       _van(d['vanId'] as String),
@@ -154,7 +163,10 @@ class MotoristaRemoteService {
       ..set(ponto, {'lat': lat, 'lng': lng, 'em': Timestamp.fromDate(e.at)})
       ..set(
         _van(d['vanId'] as String),
-        {'localizacao': GeoPoint(lat, lng), 'localizacaoEm': Timestamp.fromDate(e.at)},
+        {
+          'localizacao': GeoPoint(lat, lng),
+          'localizacaoEm': Timestamp.fromDate(e.at)
+        },
         SetOptions(merge: true),
       );
     return batch.commit();

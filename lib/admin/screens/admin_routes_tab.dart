@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../core/domain/entities/route.dart';
@@ -123,8 +122,7 @@ class _RouteFormBottomSheetState extends State<_RouteFormBottomSheet> {
     for (final stop in widget.route?.paradas ?? const <RouteStop>[]) {
       _stops.add(_RouteStopDraft(
         nome: stop.nome,
-        latitude: stop.posicao.latitude.toString(),
-        longitude: stop.posicao.longitude.toString(),
+        posicao: stop.posicao,
       ));
     }
   }
@@ -157,15 +155,6 @@ class _RouteFormBottomSheetState extends State<_RouteFormBottomSheet> {
     return null;
   }
 
-  String? _validarCoordenada(String? value,
-      {required double min, required double max}) {
-    final coordinate = double.tryParse(value?.trim() ?? '');
-    if (coordinate == null || coordinate < min || coordinate > max) {
-      return 'Informe um valor entre $min e $max';
-    }
-    return null;
-  }
-
   void _addStop() {
     setState(() => _stops.add(_RouteStopDraft()));
   }
@@ -191,10 +180,7 @@ class _RouteFormBottomSheetState extends State<_RouteFormBottomSheet> {
             .map(
               (stop) => RouteStop(
                 nome: stop.nome.text.trim(),
-                posicao: LatLng(
-                  double.parse(stop.latitude.text.trim()),
-                  double.parse(stop.longitude.text.trim()),
-                ),
+                posicao: stop.posicao,
               ),
             )
             .toList(),
@@ -266,7 +252,7 @@ class _RouteFormBottomSheetState extends State<_RouteFormBottomSheet> {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              'As paradas são opcionais. Informe nome e coordenadas para exibi-las no mapa.',
+              'As paradas são opcionais. Informe o nome; a localização no mapa poderá ser adicionada futuramente.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
@@ -308,48 +294,6 @@ class _RouteFormBottomSheetState extends State<_RouteFormBottomSheet> {
               validator: (value) =>
                   requiredField(value, 'Informe o nome da parada'),
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: stop.latitude,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                      signed: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[-0-9.]'))
-                    ],
-                    decoration: const InputDecoration(labelText: 'Latitude'),
-                    validator: (value) => _validarCoordenada(
-                      value,
-                      min: -90,
-                      max: 90,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: stop.longitude,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                      signed: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[-0-9.]'))
-                    ],
-                    decoration: const InputDecoration(labelText: 'Longitude'),
-                    validator: (value) => _validarCoordenada(
-                      value,
-                      min: -180,
-                      max: 180,
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ],
         ),
       ),
@@ -358,19 +302,13 @@ class _RouteFormBottomSheetState extends State<_RouteFormBottomSheet> {
 }
 
 class _RouteStopDraft {
-  _RouteStopDraft(
-      {String nome = '', String latitude = '', String longitude = ''})
-      : nome = TextEditingController(text: nome),
-        latitude = TextEditingController(text: latitude),
-        longitude = TextEditingController(text: longitude);
+  _RouteStopDraft({String nome = '', this.posicao})
+      : nome = TextEditingController(text: nome);
 
   final TextEditingController nome;
-  final TextEditingController latitude;
-  final TextEditingController longitude;
+  final LatLng? posicao;
 
   void dispose() {
     nome.dispose();
-    latitude.dispose();
-    longitude.dispose();
   }
 }

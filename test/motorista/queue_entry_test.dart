@@ -40,5 +40,17 @@ void main() {
 
       expect(position, isNull);
     });
+
+    test('recognizes a completed route as eligible to rejoin', () {
+      final entry = QueueEntry.fromMap('driver-1', {
+        'vanNome': 'Van 1',
+        'motoristaNome': 'Motorista',
+        'status': 'concluida',
+        'ordem': 1,
+      });
+
+      expect(entry.rotaConcluida, isTrue);
+      expect(entry.aguardando, isFalse);
+    });
   });
 }

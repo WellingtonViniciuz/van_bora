@@ -23,10 +23,13 @@ class VanRoute {
   String get titulo => codigo.isEmpty ? 'Rota' : codigo;
   String get percurso => '$origem → $destino';
 
-  List<LatLng> get linhaNoMapa =>
-      trajeto.length >= 2 ? trajeto : paradas.map((p) => p.posicao).toList();
+  List<LatLng> get linhaNoMapa => trajeto.length >= 2
+      ? trajeto
+      : paradas.map((p) => p.posicao).whereType<LatLng>().toList();
 
-  bool get temDadosDeMapa => linhaNoMapa.length >= 2 || paradas.isNotEmpty;
+  bool get temDadosDeMapa =>
+      linhaNoMapa.length >= 2 ||
+      paradas.any((parada) => parada.posicao != null);
 
   bool corresponde(String busca) {
     final termo = busca.trim().toLowerCase();

@@ -128,7 +128,7 @@ class PassengerMapState extends State<PassengerMap> {
     return [
       ...widget.vans.map((v) => v.posicao).whereType<LatLng>(),
       ...?widget.route?.linhaNoMapa,
-      ...?widget.route?.paradas.map((p) => p.posicao),
+      ...?widget.route?.paradas.map((p) => p.posicao).whereType<LatLng>(),
     ];
   }
 
@@ -179,9 +179,11 @@ class PassengerMapState extends State<PassengerMap> {
     if (route != null) {
       for (var i = 0; i < route.paradas.length; i++) {
         final stop = route.paradas[i];
+        final position = stop.posicao;
+        if (position == null) continue;
         markers.add(Marker(
           markerId: MarkerId('stop_${route.id}_$i'),
-          position: stop.posicao,
+          position: position,
           icon: icons?[PassengerMarkerKind.stop] ??
               BitmapDescriptor.defaultMarker,
           anchor: const Offset(0.5, 0.5),

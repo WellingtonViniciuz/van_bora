@@ -1,6 +1,0 @@
-feat(firebase): integra banco de dados e autenticação reais do Firebase
-
-- Configura plugin do Google Services no Gradle (build.gradle.kts).
-- Remove mocks e simulações locais de AuthService, MotoristaRemoteService e AdminRemoteService.
-- Conecta 100% dos serviços de Admin e Motorista ao Cloud Firestore e Firebase Auth reais.
-- Ajusta tela de rastreamento do passageiro e garante sucesso em todos os testes automatizados.

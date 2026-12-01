@@ -3,17 +3,18 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 /// Ponto de parada de uma rota.
 class RouteStop {
-  const RouteStop({required this.nome, required this.posicao});
+  const RouteStop({required this.nome, this.posicao});
 
   final String nome;
-  final LatLng posicao;
+  final LatLng? posicao;
 
-  /// Aceita `{nome, lat, lng}` ou `{nome, local: GeoPoint}`.
+  /// Aceita paradas só com nome, `{nome, lat, lng}` ou `{nome, local: GeoPoint}`.
   static RouteStop? tryParse(Object? raw) {
     if (raw is! Map) return null;
+    final nome = raw['nome'] as String?;
+    if (nome == null || nome.trim().isEmpty) return null;
     final posicao = parseLatLng(raw['local']) ?? parseLatLng(raw);
-    if (posicao == null) return null;
-    return RouteStop(nome: raw['nome'] as String? ?? 'Parada', posicao: posicao);
+    return RouteStop(nome: nome, posicao: posicao);
   }
 }
 
@@ -68,10 +69,13 @@ class PassengerRoute {
 
   /// Pontos para desenhar a linha da rota: o trajeto cadastrado ou, na falta
   /// dele, a sequência das paradas.
-  List<LatLng> get linhaNoMapa =>
-      trajeto.length >= 2 ? trajeto : paradas.map((p) => p.posicao).toList();
+  List<LatLng> get linhaNoMapa => trajeto.length >= 2
+      ? trajeto
+      : paradas.map((p) => p.posicao).whereType<LatLng>().toList();
 
-  bool get temDadosDeMapa => linhaNoMapa.length >= 2 || paradas.isNotEmpty;
+  bool get temDadosDeMapa =>
+      linhaNoMapa.length >= 2 ||
+      paradas.any((parada) => parada.posicao != null);
 
   bool corresponde(String busca) {
     final termo = busca.trim().toLowerCase();

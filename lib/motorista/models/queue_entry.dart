@@ -28,6 +28,7 @@ class QueueEntry {
 
   bool get aguardando => status == 'aguardando';
   bool get emRota => status == 'em_rota';
+  bool get rotaConcluida => status == 'concluida';
 }
 
 class QueuePosition {

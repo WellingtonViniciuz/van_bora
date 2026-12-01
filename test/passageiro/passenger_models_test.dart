@@ -38,8 +38,9 @@ void main() {
           [-8.1, -34.8],
         ],
       });
-      expect(r.paradas.map((p) => p.nome), ['A', 'B']);
+      expect(r.paradas.map((p) => p.nome), ['A', 'B', 'inválida']);
       expect(r.paradas[1].posicao, const LatLng(-8.1, -34.8));
+      expect(r.paradas[2].posicao, isNull);
       expect(r.trajeto, hasLength(3));
       expect(r.linhaNoMapa, r.trajeto);
       expect(r.temDadosDeMapa, isTrue);
@@ -53,6 +54,19 @@ void main() {
         ],
       });
       expect(r.linhaNoMapa, const [LatLng(1, 2), LatLng(3, 4)]);
+    });
+
+    test('mantém paradas sem localização fora do mapa', () {
+      final r = PassengerRoute.fromMap('x', {
+        'paradas': [
+          {'nome': 'Mercado'},
+        ],
+      });
+
+      expect(r.paradas.map((stop) => stop.nome), ['Mercado']);
+      expect(r.paradas.single.posicao, isNull);
+      expect(r.linhaNoMapa, isEmpty);
+      expect(r.temDadosDeMapa, isFalse);
     });
 
     test('busca por código, bairro e parada', () {

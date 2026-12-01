@@ -27,8 +27,11 @@ class RouteModel {
         'paradas': route.paradas
             .map((stop) => {
                   'nome': stop.nome,
-                  'local':
-                      GeoPoint(stop.posicao.latitude, stop.posicao.longitude),
+                  if (stop.posicao != null)
+                    'local': GeoPoint(
+                      stop.posicao!.latitude,
+                      stop.posicao!.longitude,
+                    ),
                 })
             .toList(),
       };

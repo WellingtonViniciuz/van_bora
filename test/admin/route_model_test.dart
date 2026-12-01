@@ -38,5 +38,26 @@ void main() {
 
       expect(route.paradas, isEmpty);
     });
+
+    test('saves stops by name without requiring coordinates', () {
+      const route = VanRoute(
+        id: 'route-2',
+        codigo: 'RF02',
+        origem: 'Centro',
+        destino: 'IFPE',
+        paradas: [RouteStop(nome: 'Mercado')],
+      );
+
+      final saved = RouteModel.toMap(route);
+      expect(saved['paradas'], [
+        {'nome': 'Mercado'}
+      ]);
+
+      final restored = RouteModel.fromMap(route.id, saved);
+      expect(restored.paradas, hasLength(1));
+      expect(restored.paradas.single.nome, 'Mercado');
+      expect(restored.paradas.single.posicao, isNull);
+      expect(restored.temDadosDeMapa, isFalse);
+    });
   });
 }
