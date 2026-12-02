@@ -1,72 +1,91 @@
-# Divisão de Tarefas - Aplicativo de Gestão para Transporte Alternativo
+# 🚐 Van Bora — Mobilidade Urbana em Tempo Real
 
-Com base na documentação detalhada do seu projeto, a maneira mais inteligente e eficiente de dividir o trabalho entre 3 pessoas para um aplicativo Flutter com essas características é fazer a **divisão por perfis de usuário (Módulos)**.
+> **Conectando passageiros, motoristas e gestores em tempo real.**
 
-Isso evita conflitos de código (merge conflicts no Git), permite que cada um foque em uma jornada completa e distribui as complexidades técnicas (Mapas, GPS em background, e CRUDs de administração).
-
-Aqui está a proposta de divisão das telas e responsabilidades para a sua equipe:
+O **Van Bora** é um ecossistema de mobilidade inteligente focado em oferecer informação confiável, transparente e em tempo real. Com destaque para a **Experiência do Passageiro**, o sistema proporciona acesso imediato sem cadastro, acompanhamento ao vivo, estimativa de partida e garantia de continuidade de serviço.
 
 ---
 
-### 🧑‍💻 Thayná Fortunato 1: Módulo do Passageiro (Foco em Consumo de Dados e Mapas)
+## 🌐 Visão Geral do Sistema
 
-**Perfil da missão:** Esta pessoa lidará muito com a Google Maps API, `Streams` (para tempo real) e design focado no usuário final.
+O ecossistema integra três perfis principais que operam sobre uma **Base Única e Integrada**. Todos os módulos compartilham as mesmas definições de rotas, paradas, veículos e viagens em tempo real — garantindo que qualquer atualização feita pelo gestor ou motorista apareça instantaneamente para o passageiro.
 
-**Telas sob responsabilidade:**
+### 1. 💻 Painel Administrativo
+* Organiza toda a operação antes da viagem começar.
+* Cadastra motoristas, veículos, linhas e horários.
+* Define qual motorista e van atendem cada rota.
+* Acompanha a operação geral em um painel único.
 
-1. **Tela de Login / Cadastro (Passageiro):** Autenticação simples (pode ser via telefone ou Google).
-2. **Tela Inicial (Home do Passageiro):** Lista de rotas/linhas disponíveis para escolha.
-3. **Tela de Previsão e Detalhes:**
-* Exibir o horário estimado da próxima van (RF09).
-* Exibir a foto/nome do motorista da vez e placa do veículo (RF11).
-4. **Tela de Rastreamento (Mapa):**
-* Integração com Google Maps API.
-* Consumo do `Stream` (Firebase Firestore ou WebSocket) para animar o ícone da van se movendo no mapa em tempo real (RF10, RF12).
+### 2. 📱 Aplicativo do Motorista
+* Gerencia a fila de saída nos terminais.
+* Inicia e encerra viagens com apenas um toque.
+* Envia localização GPS e lotação em tempo real.
+* **Modo Offline:** funciona mesmo sem internet, sincronizando automaticamente quando o sinal volta.
 
----
-
-### 🧑‍💻Wellington Vinicius 2: Módulo do Motorista (Foco em Usabilidade, GPS e Modo Offline)
-
-**Perfil da missão:** Esta pessoa tem o maior desafio de UX (Interface fácil para motoristas mais velhos, botões grandes - RNF05) e o desafio técnico de capturar o GPS e lidar com falta de internet (Desafio 1).
-
-**Telas sob responsabilidade:**
-
-1. **Tela de Login (Motorista):** Acesso com credenciais fornecidas pela empresa.
-2. **Tela da Fila de Saída:**
-* Visualizar em qual posição ele está na fila e quem está na frente (RF08).
-3. **Tela de Operação (Em Rota - O "Painel" do motorista):**
-* Botão GIGANTE para **"Iniciar Rota"** (RF05).
-* Botões de acesso rápido para **"Informar Lotação"** (Ex: Vazia, Metade, Cheia) (RF07).
-* Botão GIGANTE para **"Encerrar Rota"** (RF06).
-4. **Lógica de Background:** Configurar o envio da localização do celular para o servidor em tempo real (RF12) e implementar a lógica *offline-first* (salvar localmente se a internet cair e enviar quando voltar).
+### 3. 🧍 Experiência do Passageiro
+* Entrada imediata sem exigir login ou cadastro.
+* Consulta de rotas, paradas e vans disponíveis ao vivo.
+* Acompanhamento de distância, lotação e estimativa de partida.
+* Mantém todas as informações acessíveis mesmo sem mapa visual.
 
 ---
 
-### 🧑‍💻 Wendrieley Clara e Larissa3: Módulo Empresa/Admin e Arquitetura Base (Foco em Gestão e CRUDs)
+## ✨ Experiência do Passageiro
 
-**Perfil da missão:** Esta pessoa vai estruturar a base do app (configurar Firebase, arquitetura MVC/MVVM) e criar as telas de gerenciamento, lidando com formulários e listas.
+### Praticidade desde o Primeiro Toque
+* **Zero Barreiras:** sem formulários, senhas ou cadastros; um toque na tela inicial abre o painel ao vivo.
+* **Consulta Apenas de Leitura:** o passageiro visualiza a operação sem risco de alterar dados da frota.
+* **Visão Completa da Frota:** vans em operação aparecem sempre destacadas no topo da lista.
+* **Detalhes do Veículo:** exibe placa, nome do motorista, status da viagem e nível de lotação atual.
 
-**Telas sob responsabilidade:**
-
-1. **Configuração Base (Junto com a equipe):** Criar o projeto no Flutter, configurar Firebase, definir paleta de cores e componentes globais (ex: um botão padrão, um input padrão).
-2. **Tela de Login (Admin):** Acesso restrito para gestores.
-3. **Dashboard (Home do Admin):** Visão geral de quantas vans estão rodando, quem está na fila, etc.
-4. **Tela de Gestão de Frota:** Formulário para cadastrar, editar e excluir veículos (RF01).
-5. **Tela de Gestão de Motoristas:** Formulário para cadastrar, validar e vincular motoristas aos veículos (RF02).
-6. **Tela de Configuração de Rotas e Escalas:** Tela para definir o trajeto, pontos e configurar o tempo de intervalo entre as vans (RF03).
-7. **Painel de Auditoria/Histórico:** Uma tela de relatório para a empresa ver as viagens finalizadas no dia (centralização de informações).
+### 4 Telas Pensadas para o Dia a Dia
+1. **Tela Principal (Mapa e Rotas):** visão geral das vans ativas e busca rápida por linhas.
+2. **Detalhes da Van:** ficha completa com motorista, capacidade, lotação e intervalo da linha.
+3. **Detalhes da Rota:** exibe trajeto, pontos de parada cadastrados e vans vinculadas àquela linha.
+4. **Acompanhamento Individual:** monitoramento focado em uma van específica até o momento do embarque.
 
 ---
 
-### 💡 Dicas de Sucesso para a Equipe (Como trabalhar juntos)
+## 🚀 Evolução do Produto
 
-Para que essa divisão funcione sem dor de cabeça no Flutter, recomendo os seguintes passos antes de começarem a codar:
+### Inteligência de Rotas e Horários
+* **Pontos de Parada Estruturados:** suporte oficial aos pontos de embarque e trajeto de cada linha.
+* **Estimativa de Partida:** cálculo inteligente que informa a previsão de saída das vans com base nos intervalos e viagens ativas.
+* **Transparência nos Dados:** quando uma rota ainda não tem trajeto desenhado, o sistema avisa claramente e exibe as vans ativas.
 
-1. **Dia 0 (Reunião de Alinhamento):**
-* Definam o nome das pastas (ex: `screens`, `models`, `controllers`, `services`).
-* Definam as cores do app e fontes.
-* Modelem o banco de dados juntos (Como será a coleção "Users", "Vans", "Routes" no Firestore).
-2. **Uso do Git/GitHub:** Cada um deve criar uma *branch* com o nome do seu módulo (ex: `feature/modulo-motorista`). Só juntem o código (merge) na `main` quando a tela estiver funcionando.
-3. **Criação de Componentes Compartilhados:** A Pessoa 3 (ou quem for mais rápido) pode criar uma pasta `widgets` com um botão customizado e campos de texto. Assim as Telas 1, 2 e 3 ficarão com o mesmo visual, mesmo sendo feitas por pessoas diferentes.
+### Operação Conectada em Tempo Real
+* **Integração Direta com a Nuvem:** aplicativo conectado diretamente ao banco de dados real da operação.
+* **Cruzamento Instantâneo:** une automaticamente as informações do veículo, do motorista escalado, da linha e da viagem ativa.
+* **Prioridade Dinâmica:** se o motorista iniciar uma viagem extra, o sistema atualiza o vínculo da van na hora.
 
-Essa divisão deixa a carga de trabalho muito equilibrada, pois a **Pessoa 1** cuida da complexidade visual (Mapas), a **Pessoa 2** da complexidade de hardware (GPS/Sensores) e a **Pessoa 3** da complexidade de dados e arquitetura (CRUDs e Gestão).
+---
+
+## 🛡️ Confiabilidade e UX
+
+### Continuidade de Serviço (Plano B Automático)
+* **Funcionamento Garantido sem Mapa Visual:** caso o serviço externo de mapas não esteja ativo, o app não fecha nem exibe erro.
+* **Modo Lista Inteligente:** alterna automaticamente para uma lista completa com todas as vans, status e lotação.
+* **Coordenadas e Distância:** mesmo sem o mapa, o passageiro vê a distância exata em metros/km e a posição geográfica atual.
+
+### Monitoramento Preciso até o Embarque
+* **Distância em Tempo Real:** calcula continuamente a distância entre o celular do passageiro e a van.
+* **Indicador de Sinal Vivo:** contador atualizado a cada 5 segundos mostra há quanto tempo o GPS respondeu (ex: van parada no semáforo).
+* **Alerta de Área sem Cobertura:** avisa visualmente caso a van passe muito tempo sem enviar sinal de internet.
+
+---
+
+## 🔒 Segurança, Qualidade e Valor Entregue
+
+### Resiliência e Privacidade
+* **Reconexão Automática:** se a internet do passageiro oscilar, o app retoma as atualizações sozinho assim que o sinal voltar.
+* **Privacidade Protegida:** o passageiro só tem permissão de leitura nos dados públicos da operação.
+* **GPS Opcional:** mesmo se o usuário negar acesso à sua localização, ele continua vendo todas as vans.
+
+### Qualidade Validada
+* **Fluxos Testados:** validação automatizada das regras de negócio, cálculo de estimativas e atualização em tempo real.
+* **Interface Consistente:** visual padronizado em todo o aplicativo para facilitar o uso rápido na rua.
+
+---
+
+> **Van Bora — Módulo do Passageiro**  
+> *Informação confiável, transparente e em tempo real na palma da mão do passageiro — projetado para funcionar com estabilidade em qualquer cenário.*
